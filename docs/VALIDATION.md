@@ -1,0 +1,148 @@
+# Validation and remaining device work
+
+## Verified locally
+
+- Xcode 26.4 (17E192), watchOS 26.4 SDK; target minimum watchOS 10.
+- Both generated FP32 ML Programs compile with the Core ML compiler's explicit
+  watchOS compatibility/deployment checks.
+- Standalone simulator app installed and launched without an iPhone app.
+- Two Watch-hosted tests passed on the watchOS 26.4 Ultra 3 simulator: **real CPU
+  metadata + acoustic inference with a positive identification**, and PCM16
+  recording-file decoding/truncation with short-recording rejection. No stub
+  model or network inference is used.
+- Mac Swift tests cover fix quality/age, leap-year dates, cache keys, eligibility
+  boundaries, empty filters, deterministic ranking, non-bird exclusion, malformed
+  outputs and protected history persistence/corruption. The optional integration
+  test compiles both actual packages and compares two natural-audio windows
+  through the production engine against reference scores. All 11 Mac tests pass
+  with real-model integration enabled.
+- Release compilation for generic physical watchOS succeeds with signing disabled.
+  That is not signed deployment, physical recording, GPS validation or a memory
+  feasibility result.
+
+The machine lists a paired physical Watch, but a connection could not be
+established. No signing team was selected and no app was installed on that Watch.
+
+## Model semantics and numerical evidence
+
+The source exports' checksums and measured per-case errors are in
+[`parity.json`](parity.json). Regenerating models produces the fresh report in
+`conversion-output/parity.json`. These measurements are macOS CPU measurements;
+they are not physical-Watch measurements.
+
+| Property | Verified result |
+|---|---|
+| Acoustic signature | `basic(inputs: float32[N,144000]) -> scores[N,6522]` |
+| Acoustic SavedModel output | Logits; sigmoid exactly once for displayed scores |
+| Acoustic Keras output | Already sigmoid; retained in converted backbone |
+| Actual frontend outputs | Two `[N,96,511,1]` bands; joined to `[N,96,511,2]` |
+| Low band | 2,048-point periodic Hann FFT, step 278; 0–3,000 Hz, 96 mel bins |
+| High band | 1,024-point periodic Hann FFT, step 280; 500–15,000 Hz, 96 mel bins |
+| Spectral operation | Normalize each window to [-1,1] with epsilon `1e-6`; STFT **real component**, mel projection, square, learned fractional power, reverse mel axis, transpose |
+| Metadata source signature | Raw `float32[N,3]`: latitude, longitude, seasonal week |
+| Metadata network input | 144 exact positional features, computed in Swift |
+| Labels | Both export label files match exactly in all 6,522 positions |
+| Audio cases | 6 synthetic + 8 real reference-soundscape windows |
+| Worst acoustic absolute score error | 0.00024747, including degenerate synthetic cases |
+| Worst natural-audio absolute score error | 0.00003246 |
+| Top-1 / score >= 0.25 masks | Unchanged for every tested acoustic case |
+| Metadata cases | 54, including all 48 seasonal bins, both hemispheres, poles, equator, date line and yearlong sentinel |
+| Worst metadata absolute score error | 0.00000722 |
+| Metadata eligibility masks at >= 0.03 | Unchanged for all 54 tested cases |
+
+These are bounded numerical comparisons, **not bitwise equality or a universal
+accuracy guarantee**. The converter fails if an acoustic output differs by more
+than `0.0005`, a metadata output by more than `0.00002`, a tested decision mask
+changes, or the top-1 label changes. The fractional power amplifies near-zero FFT
+roundoff: the largest tested spectral-tensor error was about `0.01138`, despite
+small output-score errors. Both spectral and complete-pipeline comparisons are
+required; spectral error alone is not the acceptance test.
+
+### Why the frontend is not a magnitude spectrogram
+
+Inspection of the **actual supplied SavedModel** found `RFFT -> Cast(complex64,
+float32)` in both MEL_SPEC paths, not `ComplexAbs`. The supplied Python frontend
+does the same. Casting discards the imaginary part before mel projection; using
+`abs(STFT)` would change the model. Swift uses a full Accelerate complex FFT with
+zero imaginary input and takes the real bins without real-FFT scaling shortcuts.
+TensorFlow's generated Hann and mel constants are exported verbatim.
+
+### Metadata encoding
+
+For each coordinate, the supplied graph normalizes latitude as `(lat+90)/180`
+and longitude as `(lon+180)/360`. It normalizes seasonal week as `(week-1)/48`.
+Each scalar produces 48 features:
+
+```text
+sqrt(2) * sin(2*pi*normalized + offset*pi/48), offset = 0...47
+```
+
+The week features are zeroed when `week <= 0` or `week >= 49`. Latitude,
+longitude, then week features are concatenated. This is **not** 24 harmonics of
+sin/cos. The app never uses the yearlong sentinel for identification.
+
+Direct SavedModel conversion failed on week-mask singleton-axis handling.
+A rank-preserving reconstruction matched the original graph, but converting
+its sinusoidal frontend to Core ML yielded an unacceptable `0.03855` output
+error in the first tested location. That conversion was rejected. Executing
+the graph's exact positional encoding in Swift and converting only the learned
+dense network passed the full parity and mask checks above.
+
+The model accepts seasonal bins, not dates. BirdNET-Analyzer documents 1–48
+weeks; its command-line interface takes an explicit week. For automatic dates
+this app adopts birdnetlib's explicit, leap-aware mapping:
+`ceil(dayOfYear / daysInYear * 48)`, using the recording's Gregorian local date.
+This convention is deliberate and covered at leap/year/bin boundaries; it is
+not ISO week-of-year and is not an undocumented 52-to-48 clamp.
+
+Pinned references:
+
+- [BirdNET-Analyzer v2.4.0 model and species filtering](https://github.com/birdnet-team/BirdNET-Analyzer/tree/63871af6de567e1f12b86d2b7dec9f2d31aad90f/birdnet_analyzer)
+- [birdnetlib date mapping](https://github.com/joeweiss/birdnetlib/blob/c2ea5f8c4ac8e68c0f659c1253b930b8545272ff/src/birdnetlib/utils.py#L6-L10)
+- [Reference soundscape, pinned source](https://github.com/birdnet-team/BirdNET-Analyzer/blob/63871af6de567e1f12b86d2b7dec9f2d31aad90f/birdnet_analyzer/example/soundscape.wav)
+- [Conversion prior art, not adopted as authoritative semantics](https://github.com/gioneill/BirdNET-CoreML)
+
+## Performance and hardware limitations
+
+The validated configuration explicitly requests **CPU only**, with FP32 model
+compute precision. It makes no Neural Engine/GPU availability claim on a Watch.
+FP16 has not been validated and is not used. Metadata is loaded/inferred/released
+before the acoustic model is loaded. The engine retains only a one-entry
+eligibility cache and labels; Core ML may maintain its own internal caches.
+
+Illustrative local measurements, not comparable to Watch hardware:
+
+| Environment / scope | First | Subsequent |
+|---|---:|---:|
+| macOS Core ML acoustic prediction only, excluding frontend/model load | ~50 ms | ~6.4 ms median |
+| watchOS simulator Debug, metadata load + inference | ~141 ms | Not measured |
+| watchOS simulator Debug, acoustic load + Swift frontend + two windows | ~878 ms | Not measured |
+
+Memory and battery were **not** measured on a physical Watch. Converted packages
+total about 77 MiB on disk; disk size is not peak resident memory. CPU inference
+may exceed a Watch's practical latency, thermal or memory budget even though
+Mac/simulator tests pass.
+
+Before calling the app hardware-ready, use a connected, signed Watch build and:
+
+1. Test location allowed/denied/restricted, global services off, indoor timeout,
+   stale/inaccurate fixes, retry, date/time-zone change and real movement. Verify
+   no recording/identification after a blocked fix and no unfiltered fallback.
+2. Test microphone denial, a full capture, cancellation at every phase, incoming
+   calls/Siri, Bluetooth route changes, wrist lowering, app backgrounding,
+   force-termination and relaunch. Check temporary-file removal and verify no
+   interrupted session is saved as a completed result.
+3. Capture cold-process and repeated-session latency with the `org.birdnet.watch`
+   inference logs. Use Instruments Allocations/VM Tracker for **peak** resident
+   memory, including first model specialization and metadata-to-acoustic
+   transitions. Check for jetsam across supported Watch models.
+4. Profile repeated six-second sessions with Instruments Energy Log/device
+   battery observations, under consistent screen/GPS/network conditions. Report
+   sessions, elapsed time, thermal state and battery change; do not infer battery
+   cost from simulator or Mac timing.
+5. Check on-bird, no-bird, wind, quiet and clipping-heavy recordings, real
+   location masks, score thresholds, persisted history, deletion and VoiceOver.
+   Validate acoustic behavior against the same recorded windows off-device.
+6. Review license/distribution-channel compatibility before redistribution.
+   Signing, provisioning and any App Store/TestFlight review are separate from
+   the unsigned builds tested here.
