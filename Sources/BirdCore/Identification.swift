@@ -13,9 +13,9 @@ public enum BirdError: LocalizedError {
         case .locationUnavailable:
             return "A recent location accurate to 1 km is required. Move outdoors with a clear view of the sky, then retry."
         case .locationPermission:
-            return "Enable Location Services and allow BirdNET Watch location access in Settings > Privacy & Security > Location Services on your Watch, then retry."
+            return "Enable Location Services and allow Name That Bird location access in Settings > Privacy & Security > Location Services on your Watch, then retry."
         case .microphonePermission:
-            return "Allow BirdNET Watch microphone access in Settings > Privacy & Security > Microphone on your Watch, then retry."
+            return "Allow Name That Bird microphone access in Settings > Privacy & Security > Microphone on your Watch, then retry."
         case .capture(let message):
             return message
         case .invalidModel(let message):

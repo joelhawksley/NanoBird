@@ -2,14 +2,15 @@ import SwiftUI
 
 @main
 struct BirdNETWatchApp: App {
-    @StateObject private var model = AppModel()
+    @StateObject private var model = AppModel.shared
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some Scene {
         WindowGroup {
             ContentView(model: model)
-                .onChange(of: scenePhase) { _, phase in
-                    if phase == .background || (phase == .inactive && model.phase == .recording) {
+                .onChange(of: scenePhase, initial: true) { _, phase in
+                    model.setSceneActive(phase == .active)
+                    if (phase == .background && model.isBusy) || (phase == .inactive && model.phase == .recording) {
                         model.cancel()
                     }
                 }
@@ -22,7 +23,7 @@ struct ContentView: View {
     @State private var confirmDelete = false
 
     var body: some View {
-        TabView {
+        TabView(selection: $model.selectedTab) {
             NavigationStack {
                 ScrollView {
                     VStack(spacing: 12) {
@@ -56,9 +57,10 @@ struct ContentView: View {
                     }
                     .padding(.horizontal, 4)
                 }
-                .navigationTitle("BirdNET")
+                .navigationTitle("Name That Bird")
             }
             .tabItem { Label("Listen", systemImage: "mic") }
+            .tag(0)
             NavigationStack {
                 List {
                     if model.history.isEmpty {
@@ -91,7 +93,10 @@ struct ContentView: View {
                 }
             }
             .tabItem { Label("History", systemImage: "clock") }
+            .tag(1)
         }
+        .onAppear { model.setViewReady(true) }
+        .onDisappear { model.setViewReady(false) }
     }
 }
 
@@ -126,6 +131,9 @@ struct AboutView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 10) {
+                Text("Name That Bird").font(.headline)
+                Text("Siri shortcut").font(.headline)
+                Text("Try saying “Siri, Name That Bird” or “Siri, identify a bird with Name That Bird.” The shortcut opens this app, then uses the same Listen flow. Microphone and a usable location are still required. Siri recognition and shortcut availability depend on your Watch settings and language.")
                 Text("On your Watch").font(.headline)
                 Text("Audio, location and inference stay on this Watch. No account, upload, analytics or model download. Location acquisition may depend on available system location services.")
                 Text("Recordings are temporary and deleted after capture or cancellation. History stores the date, seasonal week, names and scores, not coordinates or audio. History is excluded from backup; delete it here at any time.")

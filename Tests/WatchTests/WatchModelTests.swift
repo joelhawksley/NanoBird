@@ -1,9 +1,30 @@
 import CoreML
 import AVFoundation
+import AppIntents
 import XCTest
 @testable import BirdNETWatch
 
 final class WatchModelTests: XCTestCase {
+    @MainActor
+    func testSiriIntentWaitsForForegroundAndViewReadiness() async throws {
+        let model = AppModel.shared
+        model.setSceneActive(false)
+        model.setViewReady(false)
+        defer { model.cancel() }
+        XCTAssertTrue(IdentifyBirdIntent.openAppWhenRun)
+        if #available(watchOS 26.0, *) {
+            XCTAssertEqual(IdentifyBirdIntent.supportedModes, .foreground)
+        }
+        _ = try await IdentifyBirdIntent().perform()
+        _ = try await IdentifyBirdIntent().perform()
+        await Task.yield()
+        XCTAssertEqual(model.phase, .ready)
+        model.setSceneActive(true)
+        XCTAssertEqual(model.phase, .ready, "Siri must not request microphone access until the view is ready")
+        model.cancel()
+        XCTAssertEqual(model.phase, .ready)
+    }
+
     @MainActor
     func testCapturePCM16DecodingAndShortRecordingRejection() throws {
         let fixtures = Bundle(for: Self.self)

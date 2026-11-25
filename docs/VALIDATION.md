@@ -1,5 +1,45 @@
 # Validation and remaining device work
 
+## Name That Bird and Siri update
+
+The visible app name is **Name That Bird**; repository, bundle identifiers,
+targets, schemes and technical BirdNET attribution are unchanged.
+
+The app's `IdentifyBirdIntent` is included in the Watch app, not an extension.
+It uses foreground `supportedModes` on watchOS 26+ and `openAppWhenRun = true`
+for the watchOS 10+ baseline. `AppIntent`, `AppShortcutPhrase` and
+`AppShortcutsProvider` are available on watchOS 9+ in the Apple SDK.
+The automatic shortcut contains the application-name-only phrase plus
+“Identify a bird with ${applicationName}” and
+“Start listening with ${applicationName}”. Xcode's App Intents extractor accepts
+the phrases and emits a discoverable foreground action in
+`Metadata.appintents/extract.actionsdata`.
+
+The action only queues a foreground request on the same shared `AppModel`
+used by the Listen button. A cold launch waits for both scene activation and
+view readiness; repeated pending deliveries coalesce. Requests while busy are
+discarded, not replayed after completion. The Listen coordinator remains the
+only permission/location/recording/inference path.
+
+Targeted tests cover readiness in either order, warm/repeated delivery, busy
+delivery, manual-start races and cancellation. The Watch-hosted intent test
+calls the actual `perform()` and checks that no permission/recording phase starts
+before the view is ready. This is not a real Siri speech/indexing test.
+
+**Exact utterance limitation:** a valid app-name-only phrase does not reserve
+“Siri, Name That Bird” or guarantee its interpretation. Siri might simply open the
+app rather than execute its action; use the longer published invocation if
+needed. Voice recognition, shortcut indexing/discoverability and foreground
+handoff must still be checked on a signed physical Watch in the user's Siri
+language. No physical-Siri success is claimed. Siri may require connectivity;
+the existing local-identification privacy claim does not cover Siri services.
+
+Apple references:
+[AppShortcutsProvider](https://developer.apple.com/documentation/appintents/appshortcutsprovider),
+[AppShortcutPhrase](https://developer.apple.com/documentation/appintents/appshortcutphrase),
+[openAppWhenRun](https://developer.apple.com/documentation/appintents/appintent/openappwhenrun),
+[supportedModes](https://developer.apple.com/documentation/appintents/appintent/supportedmodes).
+
 ## Verified locally
 
 - Xcode 26.4 (17E192), watchOS 26.4 SDK; target minimum watchOS 10.

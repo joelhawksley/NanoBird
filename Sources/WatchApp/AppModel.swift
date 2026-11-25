@@ -4,6 +4,8 @@ import SwiftUI
 
 @MainActor
 final class AppModel: ObservableObject {
+    static let shared = AppModel()
+
     enum Phase: String {
         case ready = "Ready"
         case permission = "Checking permissions"
@@ -18,6 +20,7 @@ final class AppModel: ObservableObject {
     @Published private(set) var history: [Identification] = []
     @Published private(set) var errorMessage: String?
     @Published private(set) var persistenceError: String?
+    @Published var selectedTab = 0
     private let location = LocationService()
     private let audio = AudioCapture()
     private let engine: BirdNETEngine
@@ -26,8 +29,36 @@ final class AppModel: ObservableObject {
     private var task: Task<Void, Never>?
     private var generation = UUID()
     private var canSaveHistory = true
+    private var siriRequest = ForegroundIdentificationRequest()
+    private var isSceneActive = false
+    private var isViewReady = false
 
     var isBusy: Bool { phase != .ready }
+
+    func requestFromSiri() {
+        siriRequest.request(isBusy: task != nil)
+        // Let foreground/scene delivery catch up with a warm Siri invocation.
+        Task { @MainActor in
+            await Task.yield()
+            consumeSiriRequest()
+        }
+    }
+
+    func setViewReady(_ ready: Bool) {
+        isViewReady = ready
+        consumeSiriRequest()
+    }
+
+    func setSceneActive(_ active: Bool) {
+        isSceneActive = active
+        consumeSiriRequest()
+    }
+
+    private func consumeSiriRequest() {
+        if siriRequest.consume(isActive: isSceneActive, isViewReady: isViewReady, isBusy: task != nil) {
+            listen()
+        }
+    }
 
     init() {
         engine = BirdNETEngine(directory: Bundle.main.resourceURL!.appendingPathComponent("Models"))
@@ -50,6 +81,9 @@ final class AppModel: ObservableObject {
 
     func listen() {
         guard task == nil else { return }
+        siriRequest.cancel()
+        selectedTab = 0
+        phase = .permission
         errorMessage = nil
         result = nil
         let token = UUID()
@@ -117,6 +151,7 @@ final class AppModel: ObservableObject {
     }
 
     func cancel() {
+        siriRequest.cancel()
         task?.cancel()
         location.cancel()
         audio.cancel()

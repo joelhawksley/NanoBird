@@ -1,4 +1,4 @@
-# BirdNET Watch
+# Name That Bird
 
 A standalone SwiftUI **watchOS 10+** app for user-initiated, on-device BirdNET
 v2.4 sound identification. There is no iPhone app target, WatchConnectivity,
@@ -93,6 +93,33 @@ The test bundle is Watch-only too. It supplies test coordinates explicitly for
 testing; production identification always requires an authorized live fix.
 
 ## Behavior and privacy
+
+### Siri
+
+Try **“Siri, Name That Bird”**. The app publishes an App Shortcut using its
+application-name token, plus **“Siri, identify a bird with Name That Bird”** and
+**“Siri, start listening with Name That Bird”**. The **Identify a bird** action is
+also discoverable by Shortcuts; help is under **History > About & privacy**.
+No iPhone companion or separate intent extension is needed.
+
+The intent opens the Watch app and queues one request until its scene is active
+and its view is ready, including a cold launch. It selects Listen and calls the
+same coordinator as the button. Repeated pending requests coalesce; invocations
+while identification is running do not queue another recording. Permission
+prompts, required location, cancellation and foreground-only operation are
+unchanged. Siri itself may need connectivity even though identification is local.
+
+App Intents/App Shortcuts are available on watchOS 9+, below this app's watchOS
+10 minimum. Phrases use Apple's required application-name interpolation rather
+than a hard-coded global Siri phrase. Xcode validates and extracts the shortcut
+metadata during the build. **The exact spoken utterance is not guaranteed**:
+Siri may interpret an app-name-only request as opening the app, or resolve it
+differently based on language, indexing, installed shortcuts or system behavior.
+Use the longer published phrase if needed. Recognition and cold-launch invocation
+through real Siri still require a connected physical Watch test; simulator/unit
+tests do not establish Siri speech recognition or reserve the phrase.
+
+### Listen
 
 Tap **Listen**. The app obtains microphone permission and a required When In Use
 location, computes the eligible-species filter, records about 6.2 seconds, then
