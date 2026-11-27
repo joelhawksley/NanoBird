@@ -7,7 +7,7 @@ import XCTest
 final class WatchModelTests: XCTestCase {
     @MainActor
     func testBackgroundPolicyAndAudioMode() {
-        XCTAssertEqual(Bundle.main.object(forInfoDictionaryKey: "UIBackgroundModes") as? [String], ["audio"])
+        XCTAssertEqual(Bundle.main.object(forInfoDictionaryKey: "UIBackgroundModes") as? [String], ["audio", "location"])
         XCTAssertEqual(AppModel.Phase.recording.rawValue, "Listening")
         for phase in AppModel.Phase.allCases {
             XCTAssertEqual(phase.cancelsOnBackground, [.permission, .locating, .filtering].contains(phase))
@@ -69,38 +69,84 @@ final class WatchModelTests: XCTestCase {
         XCTAssertEqual(model.phase, .ready)
     }
 
-    @MainActor
-    func testCapturePCM16DecodingAndShortRecordingRejection() throws {
-        let fixtures = Bundle(for: Self.self)
-        let inputURL = try XCTUnwrap(fixtures.url(forResource: "noise", withExtension: "pcm"))
-        let waveform = try SpectralFrontend.floats(inputURL)
-        let source = waveform + waveform + Array(waveform.prefix(9600))
-        let url = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".caf")
-        defer { try? FileManager.default.removeItem(at: url) }
+    func testStreamingBackpressureRetainsOnlyNewestCompleteWindow() async throws {
         let format = try XCTUnwrap(AVAudioFormat(commonFormat: .pcmFormatFloat32, sampleRate: 48_000, channels: 1, interleaved: false))
-        let buffer = try XCTUnwrap(AVAudioPCMBuffer(pcmFormat: format, frameCapacity: AVAudioFrameCount(source.count)))
-        buffer.frameLength = AVAudioFrameCount(source.count)
-        let channel = try XCTUnwrap(buffer.floatChannelData?[0])
-        channel.update(from: source, count: source.count)
+        let date = Date()
+        let pair = AsyncThrowingStream<AudioWindow, Error>.makeStream(bufferingPolicy: .bufferingNewest(1))
+        let processor = try StreamingAudioProcessor(format: format,
+            fix: LocationFix(latitude: 42, longitude: -76, accuracy: 10, timestamp: date),
+            continuation: pair.continuation) { error in XCTFail("Unexpected conversion failure: \(error)") }
+        let size = AudioWindowBuffer.sampleCount
+        let source = (0..<(size * 3 + 17)).map { Float($0 / size) * 0.25 }
+        for offset in stride(from: 0, to: source.count, by: 4096) {
+            let samples = Array(source[offset..<min(source.count, offset + 4096)])
+            let buffer = try XCTUnwrap(AVAudioPCMBuffer(pcmFormat: format, frameCapacity: AVAudioFrameCount(samples.count)))
+            buffer.frameLength = AVAudioFrameCount(samples.count)
+            try XCTUnwrap(buffer.floatChannelData?[0]).update(from: samples, count: samples.count)
+            processor.receive(buffer, at: date)
+        }
+        processor.stop()
+        var iterator = pair.stream.makeAsyncIterator()
+        let next = try await iterator.next()
+        let window = try XCTUnwrap(next)
+        XCTAssertEqual(window.samples, Array(repeating: 0.5, count: size))
+        XCTAssertEqual(window.date, date)
+        let end = try await iterator.next()
+        XCTAssertNil(end, "Only one pending window is allowed; partial tails are discarded")
+    }
+
+    func testStreamingResamplesStereo44100ToMono48000() async throws {
+        let format = try XCTUnwrap(AVAudioFormat(commonFormat: .pcmFormatFloat32, sampleRate: 44_100, channels: 2, interleaved: false))
+        let date = Date()
+        let pair = AsyncThrowingStream<AudioWindow, Error>.makeStream(bufferingPolicy: .bufferingNewest(1))
+        let processor = try StreamingAudioProcessor(format: format,
+            fix: LocationFix(latitude: 42, longitude: -76, accuracy: 10, timestamp: date),
+            continuation: pair.continuation) { error in XCTFail("Unexpected resampling failure: \(error)") }
+        for offset in stride(from: 0, to: 176_400, by: 4096) {
+            let count = min(4096, 176_400 - offset)
+            let buffer = try XCTUnwrap(AVAudioPCMBuffer(pcmFormat: format, frameCapacity: AVAudioFrameCount(count)))
+            buffer.frameLength = AVAudioFrameCount(count)
+            let channels = try XCTUnwrap(buffer.floatChannelData)
+            for index in 0..<count {
+                let value = Float(0.5 * sin(2 * Double.pi * 440 * Double(offset + index) / 44_100))
+                channels[0][index] = value
+                channels[1][index] = value
+            }
+            processor.receive(buffer, at: date)
+        }
+        processor.stop()
+        var iterator = pair.stream.makeAsyncIterator()
+        let next = try await iterator.next()
+        let window = try XCTUnwrap(next)
+        XCTAssertEqual(window.samples.count, 144_000)
+        let rms = sqrt(window.samples.reduce(0.0) { $0 + Double($1 * $1) } / Double(window.samples.count))
+        XCTAssertEqual(rms, 0.5 / sqrt(2), accuracy: 0.02)
+        let end = try await iterator.next()
+        XCTAssertNil(end)
+    }
+
+    func testStreamingStopsOnExpiredLocationWithoutRestart() async throws {
+        let format = try XCTUnwrap(AVAudioFormat(commonFormat: .pcmFormatFloat32, sampleRate: 48_000, channels: 1, interleaved: false))
+        let date = Date()
+        let pair = AsyncThrowingStream<AudioWindow, Error>.makeStream(bufferingPolicy: .bufferingNewest(1))
+        let failure = expectation(description: "Expired location stops capture")
+        failure.assertForOverFulfill = true
+        let processor = try StreamingAudioProcessor(format: format,
+            fix: LocationFix(latitude: 42, longitude: -76, accuracy: 10, timestamp: date),
+            continuation: pair.continuation) { _ in failure.fulfill() }
+        let buffer = try XCTUnwrap(AVAudioPCMBuffer(pcmFormat: format, frameCapacity: 4096))
+        buffer.frameLength = 4096
+        processor.receive(buffer, at: date.addingTimeInterval(121))
+        processor.updateLocation(LocationFix(latitude: 42, longitude: -76, accuracy: 10, timestamp: date.addingTimeInterval(121)))
+        processor.receive(buffer, at: date.addingTimeInterval(121))
+        var iterator = pair.stream.makeAsyncIterator()
         do {
-            let file = try AVAudioFile(forWriting: url, settings: [
-                AVFormatIDKey: kAudioFormatLinearPCM, AVSampleRateKey: 48_000,
-                AVNumberOfChannelsKey: 1, AVLinearPCMBitDepthKey: 16,
-                AVLinearPCMIsFloatKey: false
-            ])
-            try file.write(from: buffer)
+            _ = try await iterator.next()
+            XCTFail("No unfiltered window may be delivered after location expiry")
+        } catch BirdError.locationUnavailable {
         }
-        let decoded = try AudioCapture.readSamples(from: url)
-        XCTAssertEqual(decoded.count, 288_000)
-        for index in stride(from: 0, to: decoded.count, by: 1000) {
-            XCTAssertEqual(decoded[index], source[index], accuracy: 1 / 32768)
-        }
-        buffer.frameLength = 48_000
-        do {
-            let file = try AVAudioFile(forWriting: url, settings: format.settings)
-            try file.write(from: buffer)
-        }
-        XCTAssertThrowsError(try AudioCapture.readSamples(from: url))
+        await fulfillment(of: [failure], timeout: 1)
+        processor.stop()
     }
 
     func testCPUInferenceOnWatchRuntime() async throws {
@@ -124,6 +170,25 @@ final class WatchModelTests: XCTestCase {
         XCTAssertEqual(results.map(\.index), expected.map(\.index))
         for (lhs, rhs) in zip(results, expected) {
             XCTAssertEqual(lhs.score, rhs.score, accuracy: 0.0005)
+        }
+        let single = try await engine.identify(samples: waveform, key: key, eligible: eligible)
+        XCTAssertEqual(single.map(\.index), expected.map(\.index))
+        for (lhs, rhs) in zip(single, expected) {
+            XCTAssertEqual(lhs.score, rhs.score, accuracy: 0.0005)
+        }
+        let movedKey = FilterKey(fix: LocationFix(latitude: 61, longitude: 20, accuracy: 10, timestamp: now),
+                                 date: date, timeZone: TimeZone(secondsFromGMT: 0)!)
+        _ = try await engine.eligible(for: movedKey)
+        do {
+            _ = try await engine.identify(samples: waveform, key: key, eligible: eligible)
+            XCTFail("Moving to a different filter must invalidate the old inference key")
+        } catch BirdError.invalidModel {
+        }
+        _ = try await engine.eligible(for: key)
+        do {
+            _ = try await engine.identify(samples: Array(waveform.dropLast()), key: key, eligible: eligible)
+            XCTFail("A partial streaming window must not be padded or inferred")
+        } catch BirdError.invalidModel {
         }
         XCTAssertFalse(LocationFix(latitude: 42, longitude: -76, accuracy: -1, timestamp: now).isUsable(at: now))
         XCTAssertFalse(LocationFix(latitude: 42, longitude: -76, accuracy: 1, timestamp: now.addingTimeInterval(-121)).isUsable(at: now))

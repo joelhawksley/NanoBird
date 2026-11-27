@@ -40,6 +40,12 @@ final class ModelIntegrationTests: XCTestCase {
         for (lhs, rhs) in zip(actual, expected) {
             XCTAssertEqual(lhs.score, rhs.score, accuracy: 0.0005)
         }
+        let expectedSingle = try BirdPolicy.rank(windows: [expectedScores[0]], eligible: eligible, labels: labels)
+        let single = try await engine.identify(samples: waves[0], key: key, eligible: eligible)
+        XCTAssertEqual(single.map(\.index), expectedSingle.map(\.index))
+        for (lhs, rhs) in zip(single, expectedSingle) {
+            XCTAssertEqual(lhs.score, rhs.score, accuracy: 0.0005)
+        }
         let cached = try await engine.eligible(for: key)
         XCTAssertEqual(cached, eligible)
         do {

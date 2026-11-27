@@ -25,18 +25,20 @@ struct ContentView: View {
             NavigationStack {
                 Group {
                     if model.errorMessage != nil || model.result != nil || model.persistenceError != nil {
-                        ScrollView {
-                            VStack(spacing: 12) {
-                                listenControls
-                                if let message = model.errorMessage {
-                                    Text(message).font(.footnote).foregroundStyle(.orange)
-                                        .accessibilityLabel("Identification blocked. \(message)")
-                                }
-                                if let result = model.result {
-                                    ResultsView(result: result)
-                                }
-                                if let message = model.persistenceError {
-                                    Text(message).font(.footnote).foregroundStyle(.orange)
+                        VStack(spacing: 8) {
+                            listenControls
+                            ScrollView {
+                                VStack(spacing: 12) {
+                                    if let message = model.errorMessage {
+                                        Text(message).font(.footnote).foregroundStyle(.orange)
+                                            .accessibilityLabel("Identification blocked. \(message)")
+                                    }
+                                    if let result = model.result {
+                                        ResultsView(result: result)
+                                    }
+                                    if let message = model.persistenceError {
+                                        Text(message).font(.footnote).foregroundStyle(.orange)
+                                    }
                                 }
                             }
                         }
@@ -102,8 +104,17 @@ struct ContentView: View {
             if model.isBusy {
                 Text(model.phase.rawValue).font(.headline).multilineTextAlignment(.center)
                     .accessibilityAddTraits(.updatesFrequently)
-                ProgressView()
-                Button("Cancel", role: .cancel) { model.cancel() }
+                if model.isListening {
+                    Button(role: .destructive, action: model.cancel) {
+                        Label("Stop", systemImage: "stop.fill")
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .tint(.red)
+                    .accessibilityHint("Stops microphone capture and location updates")
+                } else {
+                    ProgressView()
+                    Button("Cancel", role: .cancel) { model.cancel() }
+                }
             } else {
                 Button(action: model.listen) {
                     Label(model.errorMessage == nil ? "Listen" : "Retry", systemImage: "mic.fill")
@@ -150,8 +161,8 @@ struct AboutView: View {
                 Text("Use the “Identify a bird” action in Shortcuts or ask Siri to identify a bird with this app. The shortcut opens the same Listen flow. Microphone and a usable location are still required. Siri recognition and shortcut availability depend on your Watch settings and language.")
                 Text("On your Watch").font(.headline)
                 Text("Audio, location and inference stay on this Watch. No account, upload, analytics or model download. Location acquisition may depend on available system location services.")
-                Text("Recordings are temporary and deleted after decoding or cancellation. A completed recording waits for you to return before decoding. History stores the date, seasonal week, names and scores, not coordinates or audio. History is excluded from backup; delete it here at any time.")
-                Text("Start listening with this app open. The short recording can continue when you lower your wrist or leave the app. Return to finish identification. Calls, Siri or audio route changes interrupt recording; retry with the app open. No always-on listening, workout session or extended runtime.")
+                Text("Audio stays in a small rolling memory buffer, never a recording file. History keeps the latest processed result per session, with date, seasonal week, names and scores, not coordinates or audio. History is excluded from backup; delete it here at any time.")
+                Text("Start listening with this app open, then tap Stop when finished. Audio and required location updates can continue when you lower your wrist or leave the app; return for live results. Calls, Siri, route changes, unavailable location or system limits stop listening. Background inference and unlimited runtime are not guaranteed. No automatic background start, workout session or extended runtime.")
                 Text("BirdNET v2.4").font(.headline)
                 Text("Models by Stefan Kahl and the BirdNET team, Cornell Lab of Ornithology and Chemnitz University of Technology. Kahl, Wood, Eibl & Klinck (2021), Ecological Informatics 61, 101236.")
                 Text("CC BY-NC-SA 4.0. Noncommercial use only. Converted models retain this license. Changes: Core ML FP32 conversion and equivalent Swift preprocessing; no retraining.")

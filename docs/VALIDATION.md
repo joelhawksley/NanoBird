@@ -42,49 +42,70 @@ Apple references:
 [openAppWhenRun](https://developer.apple.com/documentation/appintents/appintent/openappwhenrun),
 [supportedModes](https://developer.apple.com/documentation/appintents/appintent/supportedmodes).
 
-## Landing screen and background capture
+## Continuous listening and landing screen
 
 The landing view is not a ScrollView. It displays the bird icon and Listen
 button, with no app-name title, Ready text or foreground-only disclaimer.
 `ViewThatFits` drops the decorative icon if vertical space is constrained
 (including large accessibility text). Errors/results remain scrollable.
 Recording status is **Listening**, without a duration in the UI.
+Stop is pinned above live results, outside their ScrollView.
 
-`UIBackgroundModes = [audio]` is included in the Watch app's Info.plist.
+The user-started session has no fixed duration and runs until Stop or an
+interruption/error/system termination. `AVAudioEngine` input is converted to
+mono Float32 48 kHz by a persistent AVAudioConverter. The audio tap's lock-protected
+processor directly assembles exact 144,000-sample windows; it never launches a
+Task per audio buffer. Input buffers are capped at 8,192 frames and supported
+rates at 8–192 kHz, with one/two input channels and a fixed-capacity output buffer.
+Unsupported formats/buffers fail explicitly.
+
+`UIBackgroundModes = [audio, location]` is included in the Watch app's Info.plist.
 Apple's watchOS audio policy allows recording to **start only in the foreground**
-and continue in the background, subject to CPU limits. The app retains the
-existing `.record` AVAudioSession and bounded AVAudioRecorder duration; it no
-longer cancels a started capture on scene inactivity/backgrounding. Pre-capture
-setup cancels on backgrounding, and scene activation is checked immediately
-before starting the recorder. Audio interruptions still fail the session;
-there is no background restart.
+and continue in the background, subject to CPU limits. The `.record` audio
+session and input tap remain active until Stop or failure. Core Location's
+`allowsBackgroundLocationUpdates` is watchOS 4+ and supports continuous,
+foreground-started location sessions with When In Use authorization. It is
+enabled only for the user-started listening session and disabled on Stop/failure.
+There is no Always permission request or unrelated keepalive category.
 
-At capture completion the recorder stops and audio session deactivates. There is
-no attempt to extend the recording, play silence, use a workout/extended-runtime
-category, or enable background location. Decode/inference waits for activation
-and unlock; result publication also waits and rechecks usable location. If the
-cached session fix is stale by then, identification fails rather than using it
-or silently disabling filtering. A protected `completeUnlessOpen` recording file
-allows writes through an existing open handle while locked; closed-file reads
-wait for foreground activation. Cleanup follows decoding/cancellation, with
-launch recovery after termination.
+Each audio callback rejects expired/inaccurate locations; a one-second session
+monitor checks location authorization/freshness and audio-engine activity too. New usable fixes update
+the audio deadline. Every inference derives the current coordinate/season key
+and uses the corresponding eligibility mask. Movement/season changes during
+inference discard the old result. Location failure or expiry stops, never falls
+back to unfiltered identification. Background GPS delivery is not guaranteed;
+if fixes cannot stay usable, listening ends with retry guidance.
 
-Watch-hosted tests cover the generated background-mode array, per-phase
-background cancellation policy, foreground-wait activation/cancellation, and
-the existing Siri readiness, file decoding and real-model inference. These
-are **not** a wrist-down microphone, lock-state or background CPU hardware test.
-An in-progress model call may be suspended after audio runtime ends; no
-background inference completion guarantee is made.
+One consumer runs inference serially, with one newest pending window and less
+than one partial window. Replaced windows are deliberately skipped. Model work
+starts and results publish only while active; a held background window is
+discarded on activation before the newest queued window is processed. An
+in-progress Core ML call may be suspended and cannot be preempted, but Stop
+immediately releases microphone/location and suppresses its result.
 
-All six Watch-hosted tests passed on watchOS 26.4. Updated landing screenshots
-were inspected on Series 11 (46mm) and SE 3 (40mm): icon and Listen button fit,
-without branding, Ready text, disclaimer or a scroll container. The simulator
-rejects `simctl ui content_size` for this Watch runtime as unsupported, so
-maximum Dynamic Type and VoiceOver still require device validation. Unsigned
-physical-watchOS Release compilation also succeeded.
+No audio file or duration-proportional storage is created. Three retained
+144,000-Float raw windows total about 1.7 MB, with at most one transient replacement
+window, fixed resampler buffers and the model frontend/network's separate working
+memory in addition. History stores one rolling latest
+window result per session and at most 100 session entries; no raw audio or
+coordinates are saved. Only already-persisted results survive termination.
+
+Eight Watch-hosted tests passed: generated modes/per-phase policy, activation/
+cancellation waits, Siri readiness, streaming newest-window backpressure,
+44.1 kHz stereo-to-48 kHz mono conversion, stale-location stop/no restart, and
+actual one- and two-window model inference with moved-filter/partial-window
+rejection. Core tests additionally cover
+sample-preserving fragmented assembly, 100-window bounded retention and invalid
+audio rejection. These are **not** a physical microphone, wrist-down, long
+background GPS, lock-state, battery or CPU/thermal hardware test.
+
+Landing screenshots were inspected on Series 11 (46mm) and SE 3 (40mm).
+The Watch simulator rejects `simctl ui content_size` as unsupported, so maximum
+Dynamic Type and VoiceOver still require device validation.
 
 References: Apple's
-[Enabling Background Sessions](https://developer.apple.com/documentation/watchkit/enabling-background-sessions)
+[Enabling Background Sessions](https://developer.apple.com/documentation/watchkit/enabling-background-sessions),
+[allowsBackgroundLocationUpdates](https://developer.apple.com/documentation/corelocation/cllocationmanager/allowsbackgroundlocationupdates),
 and WWDC 2017 session 501, **What's New in Audio**, recording-policy section
 ([archived transcript](https://nonstrict.eu/wwdcindex/wwdc2017/501/)).
 The current Apple article describes the audio mode but focuses on playback;
@@ -97,19 +118,22 @@ Apple's original session URL now redirects to the WWDC index.
 - Both generated FP32 ML Programs compile with the Core ML compiler's explicit
   watchOS compatibility/deployment checks.
 - Standalone simulator app installed and launched without an iPhone app.
-- Two Watch-hosted tests passed on the watchOS 26.4 Ultra 3 simulator: **real CPU
-  metadata + acoustic inference with a positive identification**, and PCM16
-  recording-file decoding/truncation with short-recording rejection. No stub
-  model or network inference is used.
+- Watch-hosted tests passed for **real CPU metadata + acoustic inference with a
+  positive identification**, streaming resampling/backpressure, location expiry
+  and session/Siri readiness. No stub model or network inference is used.
 - Mac Swift tests cover fix quality/age, leap-year dates, cache keys, eligibility
   boundaries, empty filters, deterministic ranking, non-bird exclusion, malformed
   outputs and protected history persistence/corruption. The optional integration
   test compiles both actual packages and compares two natural-audio windows
-  through the production engine against reference scores. All 11 Mac tests pass
-  with real-model integration enabled.
+  through the production engine against reference scores, including the new
+  single-window streaming path.
 - Release compilation for generic physical watchOS succeeds with signing disabled.
   That is not signed deployment, physical recording, GPS validation or a memory
   feasibility result.
+
+The continuous-listening update passed all 18 Mac tests with real-model
+integration enabled and all eight Watch-hosted tests. These counts include the
+new streaming tests, not just the original timed-capture implementation.
 
 The machine lists a paired physical Watch, but a connection could not be
 established. No signing team was selected and no app was installed on that Watch.
@@ -221,15 +245,16 @@ Before calling the app hardware-ready, use a connected, signed Watch build and:
    no recording/identification after a blocked fix and no unfiltered fallback.
 2. Test microphone denial, a full capture, cancellation at every phase, incoming
    calls/Siri, Bluetooth route changes, wrist lowering, app backgrounding,
-   lock/unlock, force-termination and relaunch. Verify the bounded capture
-   continues after wrist-down/Crown, never starts/restarts in background, and
-   finishes decoding/inference only after activation. Check temporary-file removal and verify no
+   lock/unlock, force-termination and relaunch. Verify continuous input and
+   authorized background GPS after wrist-down/Crown, no background start/restart,
+   immediate Stop cleanup and foreground-only new inference/publication. Check
+   that raw audio is never written to disk and verify no
    interrupted session is saved as a completed result.
 3. Capture cold-process and repeated-session latency with the `org.birdnet.watch`
    inference logs. Use Instruments Allocations/VM Tracker for **peak** resident
    memory, including first model specialization and metadata-to-acoustic
    transitions. Check for jetsam across supported Watch models.
-4. Profile repeated six-second sessions with Instruments Energy Log/device
+4. Profile sustained user-started sessions with Instruments Energy Log/device
    battery observations, under consistent screen/GPS/network conditions. Report
    sessions, elapsed time, thermal state and battery change; do not infer battery
    cost from simulator or Mac timing.

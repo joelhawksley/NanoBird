@@ -86,7 +86,7 @@ public actor BirdNETEngine {
 
     public func identify(samples: [Float], key: FilterKey, eligible: Set<Int>) throws -> [Detection] {
         let manifest = try validateAssets()
-        guard samples.count == 288_000, cachedFilter?.0 == key, cachedFilter?.1 == eligible else {
+        guard [144_000, 288_000].contains(samples.count), cachedFilter?.0 == key, cachedFilter?.1 == eligible else {
             throw BirdError.invalidModel("audio length or location filter mismatch")
         }
         try Task.checkCancellation()
@@ -104,7 +104,7 @@ public actor BirdNETEngine {
             return try BirdPolicy.rank(windows: windows, eligible: eligible, labels: labels)
         }
         try Task.checkCancellation()
-        logger.info("Acoustic load/frontend/two windows: \(Date().timeIntervalSince(started), privacy: .public)s")
+        logger.info("Acoustic load/frontend/\(samples.count / 144_000, privacy: .public) windows: \(Date().timeIntervalSince(started), privacy: .public)s")
         return result
     }
 }

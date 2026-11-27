@@ -106,8 +106,8 @@ The intent opens the Watch app and queues one request until its scene is active
 and its view is ready, including a cold launch. It selects Listen and calls the
 same coordinator as the button. Repeated pending requests coalesce; invocations
 while identification is running do not queue another recording. Permission
-prompts, required location and cancellation use the same flow. Recording must
-start in the foreground, but a started capture can continue in the background.
+prompts, required location and Stop use the same flow. Listening must start in
+the foreground, but a started session can continue capturing in the background.
 Siri itself may need connectivity even though identification is local.
 
 App Intents/App Shortcuts are available on watchOS 9+, below this app's watchOS
@@ -123,73 +123,90 @@ tests do not establish Siri speech recognition or reserve the phrase.
 
 ### Listen
 
-Tap **Listen**. The app obtains microphone permission and a required When In Use
-location, computes the eligible-species filter, records about 6.2 seconds, then
-analyzes the first six seconds in two independent three-second windows. It
-resamples to mono 48 kHz if necessary. A short/incomplete recording is rejected,
-not silently padded.
+Tap **Listen**. After microphone permission, a usable required When In Use
+location and the initial species filter, listening continues until **Stop** or
+an interruption/error. There is no app-imposed session duration. The audio engine
+resamples microphone input to mono Float32 at 48 kHz and assembles independent
+144,000-sample (three-second) model windows. Partial windows are discarded on
+Stop, not padded. The same exact validated frontend and real FP32 network are
+used for every window.
 
 The landing screen has no app-name heading, idle status or scrolling content;
 it shows the bird icon and Listen button. Errors and results remain scrollable
 so permission guidance and all detections are accessible. During recording the
-status is simply **Listening**. The system display name and Siri metadata remain
-**NameThatBird**.
+status is simply **Listening**. Stop remains above the scrollable live results
+so it cannot scroll out of reach. The system display name and Siri metadata
+remain **NameThatBird**.
 
 A usable fix must have finite valid coordinates, nonnegative horizontal accuracy
 at most **1,000 m**, and a timestamp no older than **120 seconds** (up to five
 seconds of clock skew is tolerated). Location requests time out after 30 seconds.
 Disabled services, denied/restricted permission, stale/poor fixes or empty
 eligible-species lists **block identification**, with retry/settings guidance.
-Authorization/freshness are rechecked before/after capture; authorization is
-checked again before displaying results. There is no unfiltered fallback.
+Location updates continue for the session, including in background using the
+legitimate `location` background mode and `allowsBackgroundLocationUpdates`.
+No Always permission is requested. Authorization/freshness are checked every
+second and before/after each inference. The audio callback also rejects an
+expired fix. A lost permission, stale fix or unrecoverable location error stops
+the session explicitly. There is no unfiltered fallback.
 Core Location may itself depend on available system location services/connectivity;
 the application makes no network requests.
 
 The metadata score threshold is `>= 0.03`, matching BirdNET-Analyzer's species
 eligibility behavior. It is a mask, **not an acoustic-score multiplier**.
 The exact model-input coordinates, seasonal bin, model version and threshold
-key a one-entry, in-memory cache; a new usable fix is still required each session.
+key a one-entry, in-memory cache; a usable fix is still required each session
+and throughout listening. Coordinates or season changes rebuild the filter.
+If the key changes during inference, that obsolete result is discarded.
 Dates use Gregorian local-calendar day-of-year mapped into 48 equal seasonal
 bins, leap-year aware, following the pinned birdnetlib convention documented in
 [validation](docs/VALIDATION.md); ISO weeks 1–52/53 are not fed to this model.
 
-Results show at most five eligible bird labels with score `>= 0.25`, ranked by
-their maximum score across the two windows. The ten non-bird classes are
-excluded. Empty results show **No confident match**. Scores are explicitly
-not calibrated probabilities, and identifications can be wrong.
+Live results show the latest processed window's top five eligible bird labels
+with score `>= 0.25`. The ten non-bird classes are excluded. Empty results show
+**No confident match**. Scores are explicitly not calibrated probabilities,
+and identifications can be wrong.
 
-The most recent 100 completed sessions (including no-match sessions) are saved
-locally with date, seasonal week, model version, names and scores, **not raw
-audio or coordinates**. History uses atomic, protected writes and is excluded
-from backup; it can be deleted in the app. Corrupt history is surfaced and not
-silently overwritten. Audio uses a protected temporary file, deleted after
-success, error or cancellation; a leftover from a killed process is removed at
-next launch. App termination before cleanup can leave that protected temporary
-file until the next launch.
+History keeps one rolling entry per session, updated with its latest successfully
+processed foreground window, capped at 100 sessions including no-match sessions.
+Entries contain date, seasonal week, model version, names and scores, **not raw
+audio or coordinates**. Each update uses atomic, protected writes and is excluded
+from backup. Corrupt history is surfaced and not silently overwritten. Killing
+the app preserves only results already saved; incomplete audio is lost. No
+recording files are created. A legacy timed-capture file is deleted at launch.
 
-The audio background mode lets an already-started, user-initiated recording
-continue when the wrist lowers or the app backgrounds, for the same bounded
-6.2-second capture. Permissions, location acquisition and filtering must finish
-with the app active before recording starts; backgrounding during those setup
-phases cancels the request. Recording never starts or automatically restarts in
-the background. Calls/Siri, audio route changes, media-services reset and explicit
-cancellation still abort the session.
+The audio background mode allows foreground-started input capture to continue
+after wrist-down or leaving the app. Setup cancels if the app backgrounds before
+listening starts. Recording never starts or restarts automatically in background.
+Calls/Siri, route changes, audio-engine configuration changes, media-services
+reset, missing location and Stop end the session, release audio/location services
+and discard queued/partial audio. No session resumes itself after termination.
 
-After capture the audio session is deactivated. Audio decoding and model inference
-wait until the app is active again; this app does **not** claim a background CPU
-budget for inference. A model call already in progress may be suspended until
-the app returns. Result publication waits for activation and revalidates the
-required location; a fix that has expired blocks identification with retry
-guidance. The temporary recording is protected with `completeUnlessOpen` so an
-open recording can finish while locked, but a closed file cannot be reopened
-while locked. It is deleted after foreground decoding or cancellation, or at
-the next launch after termination. No audio is added to history.
+The audio callback converts buffers directly, without a Task per buffer. It
+retains less than one partial model window; a `bufferingNewest(1)` stream keeps
+only the newest pending complete window. One inference runs at a time. Slow
+inference or backgrounding drops replaced windows rather than building a backlog.
+Persistent raw audio storage is bounded to a partial window, one pending window
+and one in-flight window (about 1.7 MB total at Float32), plus a transient window
+replacement and fixed converter buffers. Core ML/frontend memory is additional
+and still requires hardware measurement.
+
+New model work and result publication run only while the app is active.
+Background capture/location updates can continue, but old held audio is dropped
+when the app returns and live results resume from the newest window. An in-flight
+Core ML call may be suspended; no background identification completion or
+unrestricted CPU budget is promised. Continuous GPS, microphone capture,
+inference and history writes consume battery. watchOS may interrupt or terminate
+the app due to resource/thermal limits or other system conditions, even though
+the app has no fixed session deadline.
 
 A running Core ML call cannot be preempted; cancellation suppresses its result
-and is checked between windows. There is **no always-on listening**, workout
-session, extended runtime session, silent playback or background-location
-entitlement. Physical-Watch recording continuity, locking and CPU limits still
-need device validation; simulator tests do not establish those hardware behaviors.
+and is checked before publishing. There is no autonomous listening/start at
+launch, workout session, extended runtime session or silent playback. Background
+location is used only for required species filtering during user-started sessions,
+not as an inference keepalive. Physical-Watch long-session recording, background
+GPS, locking, CPU, battery and thermal limits still need device validation;
+simulator tests do not establish those hardware behaviors.
 
 ## Licensing
 

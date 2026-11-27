@@ -86,7 +86,7 @@ public enum BirdPolicy {
             guard !nonBirds.contains(common.lowercased()) else {
                 return nil
             }
-            // Keep the strongest observation across the two independent windows.
+            // Keep the strongest observation across the supplied independent windows.
             let score = windows.map { $0[index] }.max()!
             guard score >= scoreThreshold else { return nil }
             return Detection(index: index, scientificName: parts[0], commonName: common, score: score)
@@ -127,8 +127,8 @@ public struct Identification: Codable, Identifiable, Sendable {
     public let detections: [Detection]
     public let modelVersion: String
 
-    public init(date: Date, week: Int, detections: [Detection]) {
-        id = UUID()
+    public init(id: UUID = UUID(), date: Date, week: Int, detections: [Detection]) {
+        self.id = id
         self.date = date
         self.week = week
         self.detections = detections
