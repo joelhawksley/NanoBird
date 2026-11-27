@@ -1,8 +1,8 @@
 # Validation and remaining device work
 
-## Name That Bird and Siri update
+## NameThatBird and Siri update
 
-The visible app name is **Name That Bird**; repository, bundle identifiers,
+The visible app name is **NameThatBird**; repository, bundle identifiers,
 targets, schemes and technical BirdNET attribution are unchanged.
 
 The app's `IdentifyBirdIntent` is included in the Watch app, not an extension.
@@ -27,7 +27,8 @@ calls the actual `perform()` and checks that no permission/recording phase start
 before the view is ready. This is not a real Siri speech/indexing test.
 
 **Exact utterance limitation:** a valid app-name-only phrase does not reserve
-“Siri, Name That Bird” or guarantee its interpretation. Siri might simply open the
+“Siri, NameThatBird” or guarantee its interpretation. Removing spaces does not
+guarantee recognition. Siri might simply open the
 app rather than execute its action; use the longer published invocation if
 needed. Voice recognition, shortcut indexing/discoverability and foreground
 handoff must still be checked on a signed physical Watch in the user's Siri

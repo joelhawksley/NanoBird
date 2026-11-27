@@ -1,4 +1,4 @@
-# Name That Bird
+# NameThatBird
 
 A standalone SwiftUI **watchOS 10+** app for user-initiated, on-device BirdNET
 v2.4 sound identification. There is no iPhone app target, WatchConnectivity,
@@ -96,9 +96,9 @@ testing; production identification always requires an authorized live fix.
 
 ### Siri
 
-Try **“Siri, Name That Bird”**. The app publishes an App Shortcut using its
-application-name token, plus **“Siri, identify a bird with Name That Bird”** and
-**“Siri, start listening with Name That Bird”**. The **Identify a bird** action is
+Try **“Siri, NameThatBird”**. The app publishes an App Shortcut using its
+application-name token, plus **“Siri, identify a bird with NameThatBird”** and
+**“Siri, start listening with NameThatBird”**. The **Identify a bird** action is
 also discoverable by Shortcuts; help is under **History > About & privacy**.
 No iPhone companion or separate intent extension is needed.
 
@@ -115,6 +115,7 @@ than a hard-coded global Siri phrase. Xcode validates and extracts the shortcut
 metadata during the build. **The exact spoken utterance is not guaranteed**:
 Siri may interpret an app-name-only request as opening the app, or resolve it
 differently based on language, indexing, installed shortcuts or system behavior.
+Removing spaces from the app name does not guarantee Siri recognition.
 Use the longer published phrase if needed. Recognition and cold-launch invocation
 through real Siri still require a connected physical Watch test; simulator/unit
 tests do not establish Siri speech recognition or reserve the phrase.

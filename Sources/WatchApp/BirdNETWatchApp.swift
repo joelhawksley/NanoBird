@@ -57,7 +57,7 @@ struct ContentView: View {
                     }
                     .padding(.horizontal, 4)
                 }
-                .navigationTitle("Name That Bird")
+                .navigationTitle("NameThatBird")
             }
             .tabItem { Label("Listen", systemImage: "mic") }
             .tag(0)
@@ -131,9 +131,9 @@ struct AboutView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 10) {
-                Text("Name That Bird").font(.headline)
+                Text("NameThatBird").font(.headline)
                 Text("Siri shortcut").font(.headline)
-                Text("Try saying “Siri, Name That Bird” or “Siri, identify a bird with Name That Bird.” The shortcut opens this app, then uses the same Listen flow. Microphone and a usable location are still required. Siri recognition and shortcut availability depend on your Watch settings and language.")
+                Text("Try saying “Siri, NameThatBird” or “Siri, identify a bird with NameThatBird.” The shortcut opens this app, then uses the same Listen flow. Microphone and a usable location are still required. Siri recognition and shortcut availability depend on your Watch settings and language.")
                 Text("On your Watch").font(.headline)
                 Text("Audio, location and inference stay on this Watch. No account, upload, analytics or model download. Location acquisition may depend on available system location services.")
                 Text("Recordings are temporary and deleted after capture or cancellation. History stores the date, seasonal week, names and scores, not coordinates or audio. History is excluded from backup; delete it here at any time.")

@@ -2,7 +2,7 @@ import AppIntents
 
 struct IdentifyBirdIntent: AppIntent {
     static var title: LocalizedStringResource = "Identify a bird"
-    static var description = IntentDescription("Open Name That Bird and start a short identification with required microphone and location access.")
+    static var description = IntentDescription("Open NameThatBird and start a short identification with required microphone and location access.")
     static var openAppWhenRun: Bool { true }
 
     @available(watchOS 26.0, *)
