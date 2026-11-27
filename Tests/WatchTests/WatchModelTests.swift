@@ -6,6 +6,50 @@ import XCTest
 
 final class WatchModelTests: XCTestCase {
     @MainActor
+    func testBackgroundPolicyAndAudioMode() {
+        XCTAssertEqual(Bundle.main.object(forInfoDictionaryKey: "UIBackgroundModes") as? [String], ["audio"])
+        XCTAssertEqual(AppModel.Phase.recording.rawValue, "Listening")
+        for phase in AppModel.Phase.allCases {
+            XCTAssertEqual(phase.cancelsOnBackground, [.permission, .locating, .filtering].contains(phase))
+        }
+    }
+
+    @MainActor
+    func testForegroundWaitResumesOnlyOnActivation() async throws {
+        let model = AppModel()
+        model.setSceneActive(false)
+        var resumed = false
+        let task = Task { @MainActor in
+            try await model.waitForForeground()
+            resumed = true
+        }
+        await Task.yield()
+        model.sceneDidEnterBackground()
+        await Task.yield()
+        XCTAssertFalse(resumed)
+        model.setSceneActive(true)
+        try await task.value
+        XCTAssertTrue(resumed)
+        try await model.waitForForeground()
+    }
+
+    @MainActor
+    func testForegroundWaitCancellationDoesNotResumeWork() async throws {
+        let model = AppModel()
+        model.setSceneActive(false)
+        let task = Task { @MainActor in try await model.waitForForeground() }
+        await Task.yield()
+        task.cancel()
+        do {
+            try await task.value
+            XCTFail("Cancelled foreground wait must throw")
+        } catch is CancellationError {
+        }
+        model.setSceneActive(true)
+        try await model.waitForForeground()
+    }
+
+    @MainActor
     func testSiriIntentWaitsForForegroundAndViewReadiness() async throws {
         let model = AppModel.shared
         model.setSceneActive(false)

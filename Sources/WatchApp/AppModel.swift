@@ -6,13 +6,21 @@ import SwiftUI
 final class AppModel: ObservableObject {
     static let shared = AppModel()
 
-    enum Phase: String {
+    enum Phase: String, CaseIterable {
         case ready = "Ready"
         case permission = "Checking permissions"
         case locating = "Finding your location"
         case filtering = "Checking local species"
-        case recording = "Listening for 6 seconds"
+        case recording = "Listening"
+        case waiting = "Return to finish identification"
         case analyzing = "Identifying birds"
+
+        var cancelsOnBackground: Bool {
+            switch self {
+            case .permission, .locating, .filtering: return true
+            case .ready, .recording, .waiting, .analyzing: return false
+            }
+        }
     }
 
     @Published private(set) var phase: Phase = .ready
@@ -32,6 +40,7 @@ final class AppModel: ObservableObject {
     private var siriRequest = ForegroundIdentificationRequest()
     private var isSceneActive = false
     private var isViewReady = false
+    private var foregroundWait: CheckedContinuation<Void, Error>?
 
     var isBusy: Bool { phase != .ready }
 
@@ -51,7 +60,33 @@ final class AppModel: ObservableObject {
 
     func setSceneActive(_ active: Bool) {
         isSceneActive = active
+        if active {
+            let continuation = foregroundWait
+            foregroundWait = nil
+            continuation?.resume()
+        }
         consumeSiriRequest()
+    }
+
+    func sceneDidEnterBackground() {
+        if phase.cancelsOnBackground { cancel() }
+    }
+
+    func waitForForeground() async throws {
+        try Task.checkCancellation()
+        guard !isSceneActive else { return }
+        try await withTaskCancellationHandler {
+            try await withCheckedThrowingContinuation { continuation in
+                foregroundWait = continuation
+            }
+        } onCancel: {
+            Task { @MainActor in
+                let continuation = self.foregroundWait
+                self.foregroundWait = nil
+                continuation?.resume(throwing: CancellationError())
+            }
+        }
+        try Task.checkCancellation()
     }
 
     private func consumeSiriRequest() {
@@ -90,12 +125,17 @@ final class AppModel: ObservableObject {
         generation = token
         task = Task {
             defer {
+                do { try audio.removeAudio() } catch {
+                    errorMessage = "A temporary recording could not be deleted: \(error.localizedDescription). Retry before identifying."
+                    logger.error("Audio cleanup failed: \(error.localizedDescription, privacy: .public)")
+                }
                 if generation == token {
                     task = nil
                     phase = .ready
                 }
             }
             do {
+                try Task.checkCancellation()
                 phase = .permission
                 try await audio.requestPermission()
                 try Task.checkCancellation()
@@ -108,14 +148,22 @@ final class AppModel: ObservableObject {
                 let eligible = try await engine.eligible(for: key)
                 try requireLocation(fix, key: key)
                 try Task.checkCancellation()
+                guard isSceneActive else {
+                    throw BirdError.capture("Open the app to start listening, then retry.")
+                }
                 phase = .recording
-                let samples = try await audio.record()
+                try await audio.record()
+                phase = .waiting
+                try await waitForForeground()
+                let samples = try audio.readRecordedSamples()
+                try audio.removeAudio()
                 try requireLocation(fix, key: key)
                 try Task.checkCancellation()
                 phase = .analyzing
                 let detections = try await engine.identify(samples: samples, key: key, eligible: eligible)
                 try Task.checkCancellation()
-                try location.checkAccess()
+                try await waitForForeground()
+                try requireLocation(fix, key: key)
                 guard generation == token else { return }
                 let identification = Identification(date: date, week: key.week, detections: detections)
                 result = identification

@@ -106,8 +106,9 @@ The intent opens the Watch app and queues one request until its scene is active
 and its view is ready, including a cold launch. It selects Listen and calls the
 same coordinator as the button. Repeated pending requests coalesce; invocations
 while identification is running do not queue another recording. Permission
-prompts, required location, cancellation and foreground-only operation are
-unchanged. Siri itself may need connectivity even though identification is local.
+prompts, required location and cancellation use the same flow. Recording must
+start in the foreground, but a started capture can continue in the background.
+Siri itself may need connectivity even though identification is local.
 
 App Intents/App Shortcuts are available on watchOS 9+, below this app's watchOS
 10 minimum. Phrases use Apple's required application-name interpolation rather
@@ -127,6 +128,12 @@ location, computes the eligible-species filter, records about 6.2 seconds, then
 analyzes the first six seconds in two independent three-second windows. It
 resamples to mono 48 kHz if necessary. A short/incomplete recording is rejected,
 not silently padded.
+
+The landing screen has no app-name heading, idle status or scrolling content;
+it shows the bird icon and Listen button. Errors and results remain scrollable
+so permission guidance and all detections are accessible. During recording the
+status is simply **Listening**. The system display name and Siri metadata remain
+**NameThatBird**.
 
 A usable fix must have finite valid coordinates, nonnegative horizontal accuracy
 at most **1,000 m**, and a timestamp no older than **120 seconds** (up to five
@@ -160,11 +167,29 @@ success, error or cancellation; a leftover from a killed process is removed at
 next launch. App termination before cleanup can leave that protected temporary
 file until the next launch.
 
-Cancellation, backgrounding, recording interruption, audio route changes and
-media-services reset abort a recording/session. A running Core ML call cannot be
-preempted; cancellation suppresses its result and is checked between windows.
-There is **no always-on/background recording**, workout session, extended runtime
-session or background-location entitlement.
+The audio background mode lets an already-started, user-initiated recording
+continue when the wrist lowers or the app backgrounds, for the same bounded
+6.2-second capture. Permissions, location acquisition and filtering must finish
+with the app active before recording starts; backgrounding during those setup
+phases cancels the request. Recording never starts or automatically restarts in
+the background. Calls/Siri, audio route changes, media-services reset and explicit
+cancellation still abort the session.
+
+After capture the audio session is deactivated. Audio decoding and model inference
+wait until the app is active again; this app does **not** claim a background CPU
+budget for inference. A model call already in progress may be suspended until
+the app returns. Result publication waits for activation and revalidates the
+required location; a fix that has expired blocks identification with retry
+guidance. The temporary recording is protected with `completeUnlessOpen` so an
+open recording can finish while locked, but a closed file cannot be reopened
+while locked. It is deleted after foreground decoding or cancellation, or at
+the next launch after termination. No audio is added to history.
+
+A running Core ML call cannot be preempted; cancellation suppresses its result
+and is checked between windows. There is **no always-on listening**, workout
+session, extended runtime session, silent playback or background-location
+entitlement. Physical-Watch recording continuity, locking and CPU limits still
+need device validation; simulator tests do not establish those hardware behaviors.
 
 ## Licensing
 

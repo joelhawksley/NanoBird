@@ -2,8 +2,9 @@
 
 ## NameThatBird and Siri update
 
-The visible app name is **NameThatBird**; repository, bundle identifiers,
-targets, schemes and technical BirdNET attribution are unchanged.
+The system display name and Siri metadata remain **NameThatBird**; the app UI
+has no app-name branding. Repository, bundle identifiers, targets, schemes and
+technical BirdNET attribution are unchanged.
 
 The app's `IdentifyBirdIntent` is included in the Watch app, not an extension.
 It uses foreground `supportedModes` on watchOS 26+ and `openAppWhenRun = true`
@@ -40,6 +41,55 @@ Apple references:
 [AppShortcutPhrase](https://developer.apple.com/documentation/appintents/appshortcutphrase),
 [openAppWhenRun](https://developer.apple.com/documentation/appintents/appintent/openappwhenrun),
 [supportedModes](https://developer.apple.com/documentation/appintents/appintent/supportedmodes).
+
+## Landing screen and background capture
+
+The landing view is not a ScrollView. It displays the bird icon and Listen
+button, with no app-name title, Ready text or foreground-only disclaimer.
+`ViewThatFits` drops the decorative icon if vertical space is constrained
+(including large accessibility text). Errors/results remain scrollable.
+Recording status is **Listening**, without a duration in the UI.
+
+`UIBackgroundModes = [audio]` is included in the Watch app's Info.plist.
+Apple's watchOS audio policy allows recording to **start only in the foreground**
+and continue in the background, subject to CPU limits. The app retains the
+existing `.record` AVAudioSession and bounded AVAudioRecorder duration; it no
+longer cancels a started capture on scene inactivity/backgrounding. Pre-capture
+setup cancels on backgrounding, and scene activation is checked immediately
+before starting the recorder. Audio interruptions still fail the session;
+there is no background restart.
+
+At capture completion the recorder stops and audio session deactivates. There is
+no attempt to extend the recording, play silence, use a workout/extended-runtime
+category, or enable background location. Decode/inference waits for activation
+and unlock; result publication also waits and rechecks usable location. If the
+cached session fix is stale by then, identification fails rather than using it
+or silently disabling filtering. A protected `completeUnlessOpen` recording file
+allows writes through an existing open handle while locked; closed-file reads
+wait for foreground activation. Cleanup follows decoding/cancellation, with
+launch recovery after termination.
+
+Watch-hosted tests cover the generated background-mode array, per-phase
+background cancellation policy, foreground-wait activation/cancellation, and
+the existing Siri readiness, file decoding and real-model inference. These
+are **not** a wrist-down microphone, lock-state or background CPU hardware test.
+An in-progress model call may be suspended after audio runtime ends; no
+background inference completion guarantee is made.
+
+All six Watch-hosted tests passed on watchOS 26.4. Updated landing screenshots
+were inspected on Series 11 (46mm) and SE 3 (40mm): icon and Listen button fit,
+without branding, Ready text, disclaimer or a scroll container. The simulator
+rejects `simctl ui content_size` for this Watch runtime as unsupported, so
+maximum Dynamic Type and VoiceOver still require device validation. Unsigned
+physical-watchOS Release compilation also succeeded.
+
+References: Apple's
+[Enabling Background Sessions](https://developer.apple.com/documentation/watchkit/enabling-background-sessions)
+and WWDC 2017 session 501, **What's New in Audio**, recording-policy section
+([archived transcript](https://nonstrict.eu/wwdcindex/wwdc2017/501/)).
+The current Apple article describes the audio mode but focuses on playback;
+the session explicitly describes foreground-started background recording.
+Apple's original session URL now redirects to the WWDC index.
 
 ## Verified locally
 
@@ -171,7 +221,9 @@ Before calling the app hardware-ready, use a connected, signed Watch build and:
    no recording/identification after a blocked fix and no unfiltered fallback.
 2. Test microphone denial, a full capture, cancellation at every phase, incoming
    calls/Siri, Bluetooth route changes, wrist lowering, app backgrounding,
-   force-termination and relaunch. Check temporary-file removal and verify no
+   lock/unlock, force-termination and relaunch. Verify the bounded capture
+   continues after wrist-down/Crown, never starts/restarts in background, and
+   finishes decoding/inference only after activation. Check temporary-file removal and verify no
    interrupted session is saved as a completed result.
 3. Capture cold-process and repeated-session latency with the `org.birdnet.watch`
    inference logs. Use Instruments Allocations/VM Tracker for **peak** resident

@@ -10,9 +10,7 @@ struct BirdNETWatchApp: App {
             ContentView(model: model)
                 .onChange(of: scenePhase, initial: true) { _, phase in
                     model.setSceneActive(phase == .active)
-                    if (phase == .background && model.isBusy) || (phase == .inactive && model.phase == .recording) {
-                        model.cancel()
-                    }
+                    if phase == .background { model.sceneDidEnterBackground() }
                 }
         }
     }
@@ -25,39 +23,39 @@ struct ContentView: View {
     var body: some View {
         TabView(selection: $model.selectedTab) {
             NavigationStack {
-                ScrollView {
-                    VStack(spacing: 12) {
-                        Image(systemName: model.phase == .recording ? "waveform" : "bird.fill")
-                            .font(.largeTitle)
-                            .foregroundStyle(.green)
-                            .accessibilityHidden(true)
-                        Text(model.phase.rawValue).font(.headline).multilineTextAlignment(.center)
-                        if model.isBusy {
-                            ProgressView()
-                            Button("Cancel", role: .cancel) { model.cancel() }
-                        } else {
-                            Button(action: model.listen) {
-                                Label(model.errorMessage == nil ? "Listen" : "Retry", systemImage: "mic.fill")
+                Group {
+                    if model.errorMessage != nil || model.result != nil || model.persistenceError != nil {
+                        ScrollView {
+                            VStack(spacing: 12) {
+                                listenControls
+                                if let message = model.errorMessage {
+                                    Text(message).font(.footnote).foregroundStyle(.orange)
+                                        .accessibilityLabel("Identification blocked. \(message)")
+                                }
+                                if let result = model.result {
+                                    ResultsView(result: result)
+                                }
+                                if let message = model.persistenceError {
+                                    Text(message).font(.footnote).foregroundStyle(.orange)
+                                }
                             }
-                            .buttonStyle(.borderedProminent)
-                            .tint(.green)
-                            Text("Location required. Keep this app open while listening.")
-                                .font(.footnote).foregroundStyle(.secondary).multilineTextAlignment(.center)
                         }
-                        if let message = model.errorMessage {
-                            Text(message).font(.footnote).foregroundStyle(.orange)
-                                .accessibilityLabel("Identification blocked. \(message)")
+                    } else {
+                        ViewThatFits(in: .vertical) {
+                            VStack(spacing: 16) {
+                                Image(systemName: model.phase == .recording ? "waveform" : "bird.fill")
+                                    .font(.largeTitle)
+                                    .foregroundStyle(.green)
+                                    .accessibilityHidden(true)
+                                listenControls
+                            }
+                            listenControls
                         }
-                        if let result = model.result {
-                            ResultsView(result: result)
-                        }
-                        if let message = model.persistenceError {
-                            Text(message).font(.footnote).foregroundStyle(.orange)
-                        }
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
                     }
-                    .padding(.horizontal, 4)
                 }
-                .navigationTitle("NameThatBird")
+                .padding(.horizontal, 4)
+                .navigationTitle("")
             }
             .tabItem { Label("Listen", systemImage: "mic") }
             .tag(0)
@@ -98,6 +96,23 @@ struct ContentView: View {
         .onAppear { model.setViewReady(true) }
         .onDisappear { model.setViewReady(false) }
     }
+
+    private var listenControls: some View {
+        VStack(spacing: 8) {
+            if model.isBusy {
+                Text(model.phase.rawValue).font(.headline).multilineTextAlignment(.center)
+                    .accessibilityAddTraits(.updatesFrequently)
+                ProgressView()
+                Button("Cancel", role: .cancel) { model.cancel() }
+            } else {
+                Button(action: model.listen) {
+                    Label(model.errorMessage == nil ? "Listen" : "Retry", systemImage: "mic.fill")
+                }
+                .buttonStyle(.borderedProminent)
+                .tint(.green)
+            }
+        }
+    }
 }
 
 struct ResultsView: View {
@@ -131,13 +146,12 @@ struct AboutView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 10) {
-                Text("NameThatBird").font(.headline)
                 Text("Siri shortcut").font(.headline)
-                Text("Try saying “Siri, NameThatBird” or “Siri, identify a bird with NameThatBird.” The shortcut opens this app, then uses the same Listen flow. Microphone and a usable location are still required. Siri recognition and shortcut availability depend on your Watch settings and language.")
+                Text("Use the “Identify a bird” action in Shortcuts or ask Siri to identify a bird with this app. The shortcut opens the same Listen flow. Microphone and a usable location are still required. Siri recognition and shortcut availability depend on your Watch settings and language.")
                 Text("On your Watch").font(.headline)
                 Text("Audio, location and inference stay on this Watch. No account, upload, analytics or model download. Location acquisition may depend on available system location services.")
-                Text("Recordings are temporary and deleted after capture or cancellation. History stores the date, seasonal week, names and scores, not coordinates or audio. History is excluded from backup; delete it here at any time.")
-                Text("Foreground recording only. Leaving the app interrupts a session. No background listening, workout session or extended runtime.")
+                Text("Recordings are temporary and deleted after decoding or cancellation. A completed recording waits for you to return before decoding. History stores the date, seasonal week, names and scores, not coordinates or audio. History is excluded from backup; delete it here at any time.")
+                Text("Start listening with this app open. The short recording can continue when you lower your wrist or leave the app. Return to finish identification. Calls, Siri or audio route changes interrupt recording; retry with the app open. No always-on listening, workout session or extended runtime.")
                 Text("BirdNET v2.4").font(.headline)
                 Text("Models by Stefan Kahl and the BirdNET team, Cornell Lab of Ornithology and Chemnitz University of Technology. Kahl, Wood, Eibl & Klinck (2021), Ecological Informatics 61, 101236.")
                 Text("CC BY-NC-SA 4.0. Noncommercial use only. Converted models retain this license. Changes: Core ML FP32 conversion and equivalent Swift preprocessing; no retraining.")

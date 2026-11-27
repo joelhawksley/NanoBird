@@ -5,7 +5,7 @@ import OSLog
 @MainActor
 final class AudioCapture: NSObject, AVAudioRecorderDelegate {
     private var recorder: AVAudioRecorder?
-    private var pending: CheckedContinuation<[Float], Error>?
+    private var pending: CheckedContinuation<Void, Error>?
     private var observers: [NSObjectProtocol] = []
     private var timeout: Task<Void, Never>?
     private let logger = Logger(subsystem: "org.birdnet.watch", category: "capture")
@@ -19,7 +19,7 @@ final class AudioCapture: NSObject, AVAudioRecorderDelegate {
         try Task.checkCancellation()
     }
 
-    func record() async throws -> [Float] {
+    func record() async throws {
         try Task.checkCancellation()
         let session = AVAudioSession.sharedInstance()
         try session.setCategory(.record, mode: .default)
@@ -46,10 +46,14 @@ final class AudioCapture: NSObject, AVAudioRecorderDelegate {
                             }
                         })
                     }
-                    guard recorder.prepareToRecord(), recorder.record(forDuration: 6.2) else {
+                    guard recorder.prepareToRecord() else {
+                        throw BirdError.capture("The microphone could not prepare recording. Close other audio apps and retry.")
+                    }
+                    // Allow the already-open recording file to be written after the Watch locks.
+                    try FileManager.default.setAttributes([.protectionKey: FileProtectionType.completeUnlessOpen], ofItemAtPath: url.path)
+                    guard recorder.record(forDuration: 6.2) else {
                         throw BirdError.capture("The microphone could not start recording. Close other audio apps and retry.")
                     }
-                    try FileManager.default.setAttributes([.protectionKey: FileProtectionType.complete], ofItemAtPath: url.path)
                     timeout = Task { [weak self] in
                         do { try await Task.sleep(for: .seconds(10)) } catch { return }
                         self?.finish(.failure(BirdError.capture("Recording timed out. Please retry.")))
@@ -71,7 +75,11 @@ final class AudioCapture: NSObject, AVAudioRecorderDelegate {
         if FileManager.default.fileExists(atPath: url.path) { try FileManager.default.removeItem(at: url) }
     }
 
-    private func finish(_ result: Result<[Float], Error>) {
+    func readRecordedSamples() throws -> [Float] {
+        try Self.readSamples(from: url)
+    }
+
+    private func finish(_ result: Result<Void, Error>) {
         guard let continuation = pending else { return }
         pending = nil
         timeout?.cancel()
@@ -82,7 +90,9 @@ final class AudioCapture: NSObject, AVAudioRecorderDelegate {
         recorder?.stop()
         recorder = nil
         var finalResult = result
-        do { try removeAudio() } catch { finalResult = .failure(error) }
+        if case .failure = finalResult {
+            do { try removeAudio() } catch { finalResult = .failure(error) }
+        }
         do { try AVAudioSession.sharedInstance().setActive(false) } catch {
             logger.error("Could not deactivate audio session: \(error.localizedDescription, privacy: .public)")
             if case .success = finalResult { finalResult = .failure(error) }
@@ -109,7 +119,7 @@ final class AudioCapture: NSObject, AVAudioRecorderDelegate {
         }
         if let conversionError { throw conversionError }
         guard status != .error, output.frameLength >= 288_000, let channel = output.floatChannelData?[0] else {
-            throw BirdError.capture("The recording was too short. Keep the app open and retry.")
+            throw BirdError.capture("The recording was too short. Retry with the microphone available.")
         }
         return Array(UnsafeBufferPointer(start: channel, count: 288_000))
     }
@@ -122,7 +132,7 @@ final class AudioCapture: NSObject, AVAudioRecorderDelegate {
                 finish(.failure(BirdError.capture("Recording did not complete. Please retry.")))
                 return
             }
-            do { finish(.success(try Self.readSamples(from: url))) } catch { finish(.failure(error)) }
+            finish(.success(()))
         }
     }
 
