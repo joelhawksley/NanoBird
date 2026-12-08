@@ -1,0 +1,882 @@
+{
+  "precision": "FP32",
+  "compute_units": "CPU_ONLY",
+  "source_sha256": {
+    "audio-model.h5": "89f4aacb2d821d8d13351ccb131bc4f0732f0b4fe1d203d6d28e8c7ab295c50d",
+    "meta-model.h5": "751f432a4cd930adfabf4b74d91083b5bdb16c7f7c8b9a3338d2d928b7a1beca",
+    "MelSpecLayerSimple.py": "774960c1d805ad71360c04c9261319f5f8b7db5091724ce3c86dd914b6533d58",
+    "en_us.txt": "b50b77b7c3dfe40cd637e8cccdca0173a0a4ddee8867b830ff3c1a566f477f16",
+    "audio-model/saved_model.pb": "63a03e31f3bc4bbd3ac03aeb261b5bf529c173c652d77df4d9b0c0b39f09122d",
+    "audio-model/variables/variables.data-00000-of-00001": "b05a11f1d7501351c2d48ef9aa96803a54ac76ba23e3370d7bab138d91609418",
+    "audio-model/variables/variables.index": "5ac18d1811c430fecc5286ea1792a3363cb5906b390105743c122f1e2812106e",
+    "labels/en_us.txt": "b50b77b7c3dfe40cd637e8cccdca0173a0a4ddee8867b830ff3c1a566f477f16",
+    "meta-model/saved_model.pb": "3c1b01b522db575bd3a88fdcea89bacd12e6564018a7f7d2c87918c59830f947",
+    "meta-model/variables/variables.data-00000-of-00001": "50d0591c61ac6891a96506546e7b23e667cf2e5cec4ce065933fa5f23e5574e7",
+    "meta-model/variables/variables.index": "853857d44e63dc72a1f3fac7147e4b9ce0cfa0b692feed36f167377eb090d2ef"
+  },
+  "reference_recording_sha256": "df312b45bc82ce4c638c3e9e09d748702ea14a91ec29e4e8e0676d3e3e015fd7",
+  "silence_keras_vs_savedmodel": {
+    "maximum_absolute_error": 4.470348358154297e-08,
+    "tolerance": 0.0001
+  },
+  "silence_frontend": {
+    "maximum_absolute_error": 0.004734744317829609,
+    "tolerance": 0.02
+  },
+  "silence_end_to_end": {
+    "maximum_absolute_error": 0.0002466444857418537,
+    "tolerance": 0.0005
+  },
+  "silence_top1_equal": true,
+  "silence_threshold_mask_equal": true,
+  "constant_keras_vs_savedmodel": {
+    "maximum_absolute_error": 4.470348358154297e-08,
+    "tolerance": 0.0001
+  },
+  "constant_frontend": {
+    "maximum_absolute_error": 0.004734744317829609,
+    "tolerance": 0.02
+  },
+  "constant_end_to_end": {
+    "maximum_absolute_error": 0.0002466444857418537,
+    "tolerance": 0.0005
+  },
+  "constant_top1_equal": true,
+  "constant_threshold_mask_equal": true,
+  "impulse_keras_vs_savedmodel": {
+    "maximum_absolute_error": 5.3551048040390015e-08,
+    "tolerance": 0.0001
+  },
+  "impulse_frontend": {
+    "maximum_absolute_error": 0.004734744317829609,
+    "tolerance": 0.02
+  },
+  "impulse_end_to_end": {
+    "maximum_absolute_error": 0.00024746707640588284,
+    "tolerance": 0.0005
+  },
+  "impulse_top1_equal": true,
+  "impulse_threshold_mask_equal": true,
+  "tones_keras_vs_savedmodel": {
+    "maximum_absolute_error": 1.8835067749023438e-05,
+    "tolerance": 0.0001
+  },
+  "tones_frontend": {
+    "maximum_absolute_error": 0.009279579855501652,
+    "tolerance": 0.02
+  },
+  "tones_end_to_end": {
+    "maximum_absolute_error": 0.00010147690773010254,
+    "tolerance": 0.0005
+  },
+  "tones_top1_equal": true,
+  "tones_threshold_mask_equal": true,
+  "noise_keras_vs_savedmodel": {
+    "maximum_absolute_error": 2.7418136596679688e-06,
+    "tolerance": 0.0001
+  },
+  "noise_frontend": {
+    "maximum_absolute_error": 0.00038606300950050354,
+    "tolerance": 0.02
+  },
+  "noise_end_to_end": {
+    "maximum_absolute_error": 3.159046173095703e-06,
+    "tolerance": 0.0005
+  },
+  "noise_top1_equal": true,
+  "noise_threshold_mask_equal": true,
+  "chirp_keras_vs_savedmodel": {
+    "maximum_absolute_error": 1.4901161193847656e-07,
+    "tolerance": 0.0001
+  },
+  "chirp_frontend": {
+    "maximum_absolute_error": 0.011375725269317627,
+    "tolerance": 0.02
+  },
+  "chirp_end_to_end": {
+    "maximum_absolute_error": 1.4103949069976807e-05,
+    "tolerance": 0.0005
+  },
+  "chirp_top1_equal": true,
+  "chirp_threshold_mask_equal": true,
+  "reference_0_keras_vs_savedmodel": {
+    "maximum_absolute_error": 4.842877388000488e-06,
+    "tolerance": 0.0001
+  },
+  "reference_0_frontend": {
+    "maximum_absolute_error": 0.0005935998633503914,
+    "tolerance": 0.02
+  },
+  "reference_0_end_to_end": {
+    "maximum_absolute_error": 8.422881364822388e-06,
+    "tolerance": 0.0005
+  },
+  "reference_0_top1_equal": true,
+  "reference_0_threshold_mask_equal": true,
+  "reference_1_keras_vs_savedmodel": {
+    "maximum_absolute_error": 3.4570693969726562e-06,
+    "tolerance": 0.0001
+  },
+  "reference_1_frontend": {
+    "maximum_absolute_error": 0.0012062359601259232,
+    "tolerance": 0.02
+  },
+  "reference_1_end_to_end": {
+    "maximum_absolute_error": 3.084540367126465e-06,
+    "tolerance": 0.0005
+  },
+  "reference_1_top1_equal": true,
+  "reference_1_threshold_mask_equal": true,
+  "reference_2_keras_vs_savedmodel": {
+    "maximum_absolute_error": 3.0219554901123047e-05,
+    "tolerance": 0.0001
+  },
+  "reference_2_frontend": {
+    "maximum_absolute_error": 0.0014413645258173347,
+    "tolerance": 0.02
+  },
+  "reference_2_end_to_end": {
+    "maximum_absolute_error": 3.2454729080200195e-05,
+    "tolerance": 0.0005
+  },
+  "reference_2_top1_equal": true,
+  "reference_2_threshold_mask_equal": true,
+  "reference_3_keras_vs_savedmodel": {
+    "maximum_absolute_error": 1.2665987014770508e-05,
+    "tolerance": 0.0001
+  },
+  "reference_3_frontend": {
+    "maximum_absolute_error": 0.0005106348544359207,
+    "tolerance": 0.02
+  },
+  "reference_3_end_to_end": {
+    "maximum_absolute_error": 1.2665987014770508e-05,
+    "tolerance": 0.0005
+  },
+  "reference_3_top1_equal": true,
+  "reference_3_threshold_mask_equal": true,
+  "reference_4_keras_vs_savedmodel": {
+    "maximum_absolute_error": 9.417533874511719e-06,
+    "tolerance": 0.0001
+  },
+  "reference_4_frontend": {
+    "maximum_absolute_error": 0.001019217073917389,
+    "tolerance": 0.02
+  },
+  "reference_4_end_to_end": {
+    "maximum_absolute_error": 3.129243850708008e-05,
+    "tolerance": 0.0005
+  },
+  "reference_4_top1_equal": true,
+  "reference_4_threshold_mask_equal": true,
+  "reference_5_keras_vs_savedmodel": {
+    "maximum_absolute_error": 4.112720489501953e-06,
+    "tolerance": 0.0001
+  },
+  "reference_5_frontend": {
+    "maximum_absolute_error": 0.0032455306500196457,
+    "tolerance": 0.02
+  },
+  "reference_5_end_to_end": {
+    "maximum_absolute_error": 1.239776611328125e-05,
+    "tolerance": 0.0005
+  },
+  "reference_5_top1_equal": true,
+  "reference_5_threshold_mask_equal": true,
+  "reference_6_keras_vs_savedmodel": {
+    "maximum_absolute_error": 1.169741153717041e-05,
+    "tolerance": 0.0001
+  },
+  "reference_6_frontend": {
+    "maximum_absolute_error": 0.0013042520731687546,
+    "tolerance": 0.02
+  },
+  "reference_6_end_to_end": {
+    "maximum_absolute_error": 9.8496675491333e-06,
+    "tolerance": 0.0005
+  },
+  "reference_6_top1_equal": true,
+  "reference_6_threshold_mask_equal": true,
+  "reference_7_keras_vs_savedmodel": {
+    "maximum_absolute_error": 4.4405460357666016e-06,
+    "tolerance": 0.0001
+  },
+  "reference_7_frontend": {
+    "maximum_absolute_error": 0.000433262437582016,
+    "tolerance": 0.02
+  },
+  "reference_7_end_to_end": {
+    "maximum_absolute_error": 1.1205673217773438e-05,
+    "tolerance": 0.0005
+  },
+  "reference_7_top1_equal": true,
+  "reference_7_threshold_mask_equal": true,
+  "metadata_0_keras_vs_savedmodel": {
+    "maximum_absolute_error": 0.0,
+    "tolerance": 2e-05
+  },
+  "metadata_0_encoding": {
+    "maximum_absolute_error": 1.1920928955078125e-07,
+    "tolerance": 2e-06
+  },
+  "metadata_0": {
+    "maximum_absolute_error": 1.341104507446289e-07,
+    "tolerance": 2e-05
+  },
+  "metadata_1_keras_vs_savedmodel": {
+    "maximum_absolute_error": 0.0,
+    "tolerance": 2e-05
+  },
+  "metadata_1_encoding": {
+    "maximum_absolute_error": 1.1920928955078125e-07,
+    "tolerance": 2e-06
+  },
+  "metadata_1": {
+    "maximum_absolute_error": 2.0265579223632812e-06,
+    "tolerance": 2e-05
+  },
+  "metadata_2_keras_vs_savedmodel": {
+    "maximum_absolute_error": 0.0,
+    "tolerance": 2e-05
+  },
+  "metadata_2_encoding": {
+    "maximum_absolute_error": 1.1920928955078125e-07,
+    "tolerance": 2e-06
+  },
+  "metadata_2": {
+    "maximum_absolute_error": 1.1622905731201172e-06,
+    "tolerance": 2e-05
+  },
+  "metadata_3_keras_vs_savedmodel": {
+    "maximum_absolute_error": 0.0,
+    "tolerance": 2e-05
+  },
+  "metadata_3_encoding": {
+    "maximum_absolute_error": 1.1920928955078125e-07,
+    "tolerance": 2e-06
+  },
+  "metadata_3": {
+    "maximum_absolute_error": 8.344650268554688e-07,
+    "tolerance": 2e-05
+  },
+  "metadata_4_keras_vs_savedmodel": {
+    "maximum_absolute_error": 0.0,
+    "tolerance": 2e-05
+  },
+  "metadata_4_encoding": {
+    "maximum_absolute_error": 1.1920928955078125e-07,
+    "tolerance": 2e-06
+  },
+  "metadata_4": {
+    "maximum_absolute_error": 2.980232238769531e-07,
+    "tolerance": 2e-05
+  },
+  "metadata_5_keras_vs_savedmodel": {
+    "maximum_absolute_error": 0.0,
+    "tolerance": 2e-05
+  },
+  "metadata_5_encoding": {
+    "maximum_absolute_error": 1.1920928955078125e-07,
+    "tolerance": 2e-06
+  },
+  "metadata_5": {
+    "maximum_absolute_error": 2.384185791015625e-07,
+    "tolerance": 2e-05
+  },
+  "metadata_6_keras_vs_savedmodel": {
+    "maximum_absolute_error": 0.0,
+    "tolerance": 2e-05
+  },
+  "metadata_6_encoding": {
+    "maximum_absolute_error": 1.1920928955078125e-07,
+    "tolerance": 2e-06
+  },
+  "metadata_6": {
+    "maximum_absolute_error": 1.7881393432617188e-07,
+    "tolerance": 2e-05
+  },
+  "metadata_7_keras_vs_savedmodel": {
+    "maximum_absolute_error": 0.0,
+    "tolerance": 2e-05
+  },
+  "metadata_7_encoding": {
+    "maximum_absolute_error": 1.1920928955078125e-07,
+    "tolerance": 2e-06
+  },
+  "metadata_7": {
+    "maximum_absolute_error": 1.1548399925231934e-06,
+    "tolerance": 2e-05
+  },
+  "metadata_8_keras_vs_savedmodel": {
+    "maximum_absolute_error": 0.0,
+    "tolerance": 2e-05
+  },
+  "metadata_8_encoding": {
+    "maximum_absolute_error": 1.1920928955078125e-07,
+    "tolerance": 2e-06
+  },
+  "metadata_8": {
+    "maximum_absolute_error": 1.1622905731201172e-06,
+    "tolerance": 2e-05
+  },
+  "metadata_9_keras_vs_savedmodel": {
+    "maximum_absolute_error": 2.0116567611694336e-06,
+    "tolerance": 2e-05
+  },
+  "metadata_9_encoding": {
+    "maximum_absolute_error": 1.1920928955078125e-07,
+    "tolerance": 2e-06
+  },
+  "metadata_9": {
+    "maximum_absolute_error": 1.817941665649414e-06,
+    "tolerance": 2e-05
+  },
+  "metadata_10_keras_vs_savedmodel": {
+    "maximum_absolute_error": 1.3113021850585938e-06,
+    "tolerance": 2e-05
+  },
+  "metadata_10_encoding": {
+    "maximum_absolute_error": 1.1920928955078125e-07,
+    "tolerance": 2e-06
+  },
+  "metadata_10": {
+    "maximum_absolute_error": 1.4901161193847656e-06,
+    "tolerance": 2e-05
+  },
+  "metadata_11_keras_vs_savedmodel": {
+    "maximum_absolute_error": 1.1324882507324219e-06,
+    "tolerance": 2e-05
+  },
+  "metadata_11_encoding": {
+    "maximum_absolute_error": 1.1920928955078125e-07,
+    "tolerance": 2e-06
+  },
+  "metadata_11": {
+    "maximum_absolute_error": 9.5367431640625e-07,
+    "tolerance": 2e-05
+  },
+  "metadata_12_keras_vs_savedmodel": {
+    "maximum_absolute_error": 6.258487701416016e-07,
+    "tolerance": 2e-05
+  },
+  "metadata_12_encoding": {
+    "maximum_absolute_error": 1.1920928955078125e-07,
+    "tolerance": 2e-06
+  },
+  "metadata_12": {
+    "maximum_absolute_error": 1.5795230865478516e-06,
+    "tolerance": 2e-05
+  },
+  "metadata_13_keras_vs_savedmodel": {
+    "maximum_absolute_error": 2.682209014892578e-07,
+    "tolerance": 2e-05
+  },
+  "metadata_13_encoding": {
+    "maximum_absolute_error": 1.1920928955078125e-07,
+    "tolerance": 2e-06
+  },
+  "metadata_13": {
+    "maximum_absolute_error": 2.980232238769531e-07,
+    "tolerance": 2e-05
+  },
+  "metadata_14_keras_vs_savedmodel": {
+    "maximum_absolute_error": 4.917383193969727e-07,
+    "tolerance": 2e-05
+  },
+  "metadata_14_encoding": {
+    "maximum_absolute_error": 1.1920928955078125e-07,
+    "tolerance": 2e-06
+  },
+  "metadata_14": {
+    "maximum_absolute_error": 5.364418029785156e-07,
+    "tolerance": 2e-05
+  },
+  "metadata_15_keras_vs_savedmodel": {
+    "maximum_absolute_error": 0.0,
+    "tolerance": 2e-05
+  },
+  "metadata_15_encoding": {
+    "maximum_absolute_error": 1.1920928955078125e-07,
+    "tolerance": 2e-06
+  },
+  "metadata_15": {
+    "maximum_absolute_error": 2.086162567138672e-07,
+    "tolerance": 2e-05
+  },
+  "metadata_16_keras_vs_savedmodel": {
+    "maximum_absolute_error": 1.1920928955078125e-07,
+    "tolerance": 2e-05
+  },
+  "metadata_16_encoding": {
+    "maximum_absolute_error": 1.1920928955078125e-07,
+    "tolerance": 2e-06
+  },
+  "metadata_16": {
+    "maximum_absolute_error": 9.834766387939453e-07,
+    "tolerance": 2e-05
+  },
+  "metadata_17_keras_vs_savedmodel": {
+    "maximum_absolute_error": 4.172325134277344e-07,
+    "tolerance": 2e-05
+  },
+  "metadata_17_encoding": {
+    "maximum_absolute_error": 1.1920928955078125e-07,
+    "tolerance": 2e-06
+  },
+  "metadata_17": {
+    "maximum_absolute_error": 5.364418029785156e-07,
+    "tolerance": 2e-05
+  },
+  "metadata_18_keras_vs_savedmodel": {
+    "maximum_absolute_error": 0.0,
+    "tolerance": 2e-05
+  },
+  "metadata_18_encoding": {
+    "maximum_absolute_error": 1.1920928955078125e-07,
+    "tolerance": 2e-06
+  },
+  "metadata_18": {
+    "maximum_absolute_error": 2.980232238769531e-07,
+    "tolerance": 2e-05
+  },
+  "metadata_19_keras_vs_savedmodel": {
+    "maximum_absolute_error": 0.0,
+    "tolerance": 2e-05
+  },
+  "metadata_19_encoding": {
+    "maximum_absolute_error": 1.1920928955078125e-07,
+    "tolerance": 2e-06
+  },
+  "metadata_19": {
+    "maximum_absolute_error": 1.6391277313232422e-06,
+    "tolerance": 2e-05
+  },
+  "metadata_20_keras_vs_savedmodel": {
+    "maximum_absolute_error": 1.1324882507324219e-06,
+    "tolerance": 2e-05
+  },
+  "metadata_20_encoding": {
+    "maximum_absolute_error": 1.1920928955078125e-07,
+    "tolerance": 2e-06
+  },
+  "metadata_20": {
+    "maximum_absolute_error": 1.1920928955078125e-06,
+    "tolerance": 2e-05
+  },
+  "metadata_21_keras_vs_savedmodel": {
+    "maximum_absolute_error": 0.0,
+    "tolerance": 2e-05
+  },
+  "metadata_21_encoding": {
+    "maximum_absolute_error": 1.1920928955078125e-07,
+    "tolerance": 2e-06
+  },
+  "metadata_21": {
+    "maximum_absolute_error": 3.5762786865234375e-07,
+    "tolerance": 2e-05
+  },
+  "metadata_22_keras_vs_savedmodel": {
+    "maximum_absolute_error": 5.960464477539063e-08,
+    "tolerance": 2e-05
+  },
+  "metadata_22_encoding": {
+    "maximum_absolute_error": 1.1920928955078125e-07,
+    "tolerance": 2e-06
+  },
+  "metadata_22": {
+    "maximum_absolute_error": 1.1920928955078125e-07,
+    "tolerance": 2e-05
+  },
+  "metadata_23_keras_vs_savedmodel": {
+    "maximum_absolute_error": 4.172325134277344e-06,
+    "tolerance": 2e-05
+  },
+  "metadata_23_encoding": {
+    "maximum_absolute_error": 1.1920928955078125e-07,
+    "tolerance": 2e-06
+  },
+  "metadata_23": {
+    "maximum_absolute_error": 4.112720489501953e-06,
+    "tolerance": 2e-05
+  },
+  "metadata_24_keras_vs_savedmodel": {
+    "maximum_absolute_error": 0.0,
+    "tolerance": 2e-05
+  },
+  "metadata_24_encoding": {
+    "maximum_absolute_error": 1.1920928955078125e-07,
+    "tolerance": 2e-06
+  },
+  "metadata_24": {
+    "maximum_absolute_error": 7.748603820800781e-07,
+    "tolerance": 2e-05
+  },
+  "metadata_25_keras_vs_savedmodel": {
+    "maximum_absolute_error": 5.960464477539063e-08,
+    "tolerance": 2e-05
+  },
+  "metadata_25_encoding": {
+    "maximum_absolute_error": 1.1920928955078125e-07,
+    "tolerance": 2e-06
+  },
+  "metadata_25": {
+    "maximum_absolute_error": 1.1920928955078125e-07,
+    "tolerance": 2e-05
+  },
+  "metadata_26_keras_vs_savedmodel": {
+    "maximum_absolute_error": 1.7881393432617188e-06,
+    "tolerance": 2e-05
+  },
+  "metadata_26_encoding": {
+    "maximum_absolute_error": 1.1920928955078125e-07,
+    "tolerance": 2e-06
+  },
+  "metadata_26": {
+    "maximum_absolute_error": 1.3113021850585938e-06,
+    "tolerance": 2e-05
+  },
+  "metadata_27_keras_vs_savedmodel": {
+    "maximum_absolute_error": 7.3909759521484375e-06,
+    "tolerance": 2e-05
+  },
+  "metadata_27_encoding": {
+    "maximum_absolute_error": 1.1920928955078125e-07,
+    "tolerance": 2e-06
+  },
+  "metadata_27": {
+    "maximum_absolute_error": 7.212162017822266e-06,
+    "tolerance": 2e-05
+  },
+  "metadata_28_keras_vs_savedmodel": {
+    "maximum_absolute_error": 0.0,
+    "tolerance": 2e-05
+  },
+  "metadata_28_encoding": {
+    "maximum_absolute_error": 1.1920928955078125e-07,
+    "tolerance": 2e-06
+  },
+  "metadata_28": {
+    "maximum_absolute_error": 4.172325134277344e-07,
+    "tolerance": 2e-05
+  },
+  "metadata_29_keras_vs_savedmodel": {
+    "maximum_absolute_error": 2.980232238769531e-07,
+    "tolerance": 2e-05
+  },
+  "metadata_29_encoding": {
+    "maximum_absolute_error": 1.1920928955078125e-07,
+    "tolerance": 2e-06
+  },
+  "metadata_29": {
+    "maximum_absolute_error": 5.960464477539062e-07,
+    "tolerance": 2e-05
+  },
+  "metadata_30_keras_vs_savedmodel": {
+    "maximum_absolute_error": 0.0,
+    "tolerance": 2e-05
+  },
+  "metadata_30_encoding": {
+    "maximum_absolute_error": 1.1920928955078125e-07,
+    "tolerance": 2e-06
+  },
+  "metadata_30": {
+    "maximum_absolute_error": 1.3113021850585938e-06,
+    "tolerance": 2e-05
+  },
+  "metadata_31_keras_vs_savedmodel": {
+    "maximum_absolute_error": 4.172325134277344e-07,
+    "tolerance": 2e-05
+  },
+  "metadata_31_encoding": {
+    "maximum_absolute_error": 1.1920928955078125e-07,
+    "tolerance": 2e-06
+  },
+  "metadata_31": {
+    "maximum_absolute_error": 5.364418029785156e-07,
+    "tolerance": 2e-05
+  },
+  "metadata_32_keras_vs_savedmodel": {
+    "maximum_absolute_error": 2.384185791015625e-06,
+    "tolerance": 2e-05
+  },
+  "metadata_32_encoding": {
+    "maximum_absolute_error": 1.1920928955078125e-07,
+    "tolerance": 2e-06
+  },
+  "metadata_32": {
+    "maximum_absolute_error": 2.8908252716064453e-06,
+    "tolerance": 2e-05
+  },
+  "metadata_33_keras_vs_savedmodel": {
+    "maximum_absolute_error": 1.430511474609375e-06,
+    "tolerance": 2e-05
+  },
+  "metadata_33_encoding": {
+    "maximum_absolute_error": 1.1920928955078125e-07,
+    "tolerance": 2e-06
+  },
+  "metadata_33": {
+    "maximum_absolute_error": 1.3709068298339844e-06,
+    "tolerance": 2e-05
+  },
+  "metadata_34_keras_vs_savedmodel": {
+    "maximum_absolute_error": 1.4901161193847656e-07,
+    "tolerance": 2e-05
+  },
+  "metadata_34_encoding": {
+    "maximum_absolute_error": 1.1920928955078125e-07,
+    "tolerance": 2e-06
+  },
+  "metadata_34": {
+    "maximum_absolute_error": 1.7285346984863281e-06,
+    "tolerance": 2e-05
+  },
+  "metadata_35_keras_vs_savedmodel": {
+    "maximum_absolute_error": 5.781650543212891e-06,
+    "tolerance": 2e-05
+  },
+  "metadata_35_encoding": {
+    "maximum_absolute_error": 1.1920928955078125e-07,
+    "tolerance": 2e-06
+  },
+  "metadata_35": {
+    "maximum_absolute_error": 5.424022674560547e-06,
+    "tolerance": 2e-05
+  },
+  "metadata_36_keras_vs_savedmodel": {
+    "maximum_absolute_error": 0.0,
+    "tolerance": 2e-05
+  },
+  "metadata_36_encoding": {
+    "maximum_absolute_error": 1.1920928955078125e-07,
+    "tolerance": 2e-06
+  },
+  "metadata_36": {
+    "maximum_absolute_error": 2.2351741790771484e-07,
+    "tolerance": 2e-05
+  },
+  "metadata_37_keras_vs_savedmodel": {
+    "maximum_absolute_error": 1.7583370208740234e-06,
+    "tolerance": 2e-05
+  },
+  "metadata_37_encoding": {
+    "maximum_absolute_error": 1.1920928955078125e-07,
+    "tolerance": 2e-06
+  },
+  "metadata_37": {
+    "maximum_absolute_error": 1.2516975402832031e-06,
+    "tolerance": 2e-05
+  },
+  "metadata_38_keras_vs_savedmodel": {
+    "maximum_absolute_error": 0.0,
+    "tolerance": 2e-05
+  },
+  "metadata_38_encoding": {
+    "maximum_absolute_error": 1.1920928955078125e-07,
+    "tolerance": 2e-06
+  },
+  "metadata_38": {
+    "maximum_absolute_error": 1.043081283569336e-06,
+    "tolerance": 2e-05
+  },
+  "metadata_39_keras_vs_savedmodel": {
+    "maximum_absolute_error": 2.682209014892578e-07,
+    "tolerance": 2e-05
+  },
+  "metadata_39_encoding": {
+    "maximum_absolute_error": 1.1920928955078125e-07,
+    "tolerance": 2e-06
+  },
+  "metadata_39": {
+    "maximum_absolute_error": 2.980232238769531e-07,
+    "tolerance": 2e-05
+  },
+  "metadata_40_keras_vs_savedmodel": {
+    "maximum_absolute_error": 2.384185791015625e-06,
+    "tolerance": 2e-05
+  },
+  "metadata_40_encoding": {
+    "maximum_absolute_error": 1.1920928955078125e-07,
+    "tolerance": 2e-06
+  },
+  "metadata_40": {
+    "maximum_absolute_error": 2.6226043701171875e-06,
+    "tolerance": 2e-05
+  },
+  "metadata_41_keras_vs_savedmodel": {
+    "maximum_absolute_error": 1.1920928955078125e-07,
+    "tolerance": 2e-05
+  },
+  "metadata_41_encoding": {
+    "maximum_absolute_error": 1.1920928955078125e-07,
+    "tolerance": 2e-06
+  },
+  "metadata_41": {
+    "maximum_absolute_error": 1.1920928955078125e-07,
+    "tolerance": 2e-05
+  },
+  "metadata_42_keras_vs_savedmodel": {
+    "maximum_absolute_error": 5.960464477539063e-08,
+    "tolerance": 2e-05
+  },
+  "metadata_42_encoding": {
+    "maximum_absolute_error": 1.1920928955078125e-07,
+    "tolerance": 2e-06
+  },
+  "metadata_42": {
+    "maximum_absolute_error": 5.960464477539063e-08,
+    "tolerance": 2e-05
+  },
+  "metadata_43_keras_vs_savedmodel": {
+    "maximum_absolute_error": 0.0,
+    "tolerance": 2e-05
+  },
+  "metadata_43_encoding": {
+    "maximum_absolute_error": 1.1920928955078125e-07,
+    "tolerance": 2e-06
+  },
+  "metadata_43": {
+    "maximum_absolute_error": 1.6391277313232422e-07,
+    "tolerance": 2e-05
+  },
+  "metadata_44_keras_vs_savedmodel": {
+    "maximum_absolute_error": 7.450580596923828e-07,
+    "tolerance": 2e-05
+  },
+  "metadata_44_encoding": {
+    "maximum_absolute_error": 1.1920928955078125e-07,
+    "tolerance": 2e-06
+  },
+  "metadata_44": {
+    "maximum_absolute_error": 1.043081283569336e-06,
+    "tolerance": 2e-05
+  },
+  "metadata_45_keras_vs_savedmodel": {
+    "maximum_absolute_error": 0.0,
+    "tolerance": 2e-05
+  },
+  "metadata_45_encoding": {
+    "maximum_absolute_error": 1.1920928955078125e-07,
+    "tolerance": 2e-06
+  },
+  "metadata_45": {
+    "maximum_absolute_error": 1.9371509552001953e-07,
+    "tolerance": 2e-05
+  },
+  "metadata_46_keras_vs_savedmodel": {
+    "maximum_absolute_error": 5.960464477539063e-08,
+    "tolerance": 2e-05
+  },
+  "metadata_46_encoding": {
+    "maximum_absolute_error": 1.1920928955078125e-07,
+    "tolerance": 2e-06
+  },
+  "metadata_46": {
+    "maximum_absolute_error": 1.1920928955078125e-07,
+    "tolerance": 2e-05
+  },
+  "metadata_47_keras_vs_savedmodel": {
+    "maximum_absolute_error": 1.2516975402832031e-06,
+    "tolerance": 2e-05
+  },
+  "metadata_47_encoding": {
+    "maximum_absolute_error": 1.1920928955078125e-07,
+    "tolerance": 2e-06
+  },
+  "metadata_47": {
+    "maximum_absolute_error": 2.086162567138672e-06,
+    "tolerance": 2e-05
+  },
+  "metadata_48_keras_vs_savedmodel": {
+    "maximum_absolute_error": 3.159046173095703e-06,
+    "tolerance": 2e-05
+  },
+  "metadata_48_encoding": {
+    "maximum_absolute_error": 1.1920928955078125e-07,
+    "tolerance": 2e-06
+  },
+  "metadata_48": {
+    "maximum_absolute_error": 2.2649765014648438e-06,
+    "tolerance": 2e-05
+  },
+  "metadata_49_keras_vs_savedmodel": {
+    "maximum_absolute_error": 2.980232238769531e-07,
+    "tolerance": 2e-05
+  },
+  "metadata_49_encoding": {
+    "maximum_absolute_error": 1.1920928955078125e-07,
+    "tolerance": 2e-06
+  },
+  "metadata_49": {
+    "maximum_absolute_error": 4.172325134277344e-07,
+    "tolerance": 2e-05
+  },
+  "metadata_50_keras_vs_savedmodel": {
+    "maximum_absolute_error": 3.5762786865234375e-07,
+    "tolerance": 2e-05
+  },
+  "metadata_50_encoding": {
+    "maximum_absolute_error": 1.1920928955078125e-07,
+    "tolerance": 2e-06
+  },
+  "metadata_50": {
+    "maximum_absolute_error": 2.980232238769531e-07,
+    "tolerance": 2e-05
+  },
+  "metadata_51_keras_vs_savedmodel": {
+    "maximum_absolute_error": 0.0,
+    "tolerance": 2e-05
+  },
+  "metadata_51_encoding": {
+    "maximum_absolute_error": 1.1920928955078125e-07,
+    "tolerance": 2e-06
+  },
+  "metadata_51": {
+    "maximum_absolute_error": 2.3245811462402344e-06,
+    "tolerance": 2e-05
+  },
+  "metadata_52_keras_vs_savedmodel": {
+    "maximum_absolute_error": 0.0,
+    "tolerance": 2e-05
+  },
+  "metadata_52_encoding": {
+    "maximum_absolute_error": 1.1920928955078125e-07,
+    "tolerance": 2e-06
+  },
+  "metadata_52": {
+    "maximum_absolute_error": 2.384185791015625e-07,
+    "tolerance": 2e-05
+  },
+  "metadata_53_keras_vs_savedmodel": {
+    "maximum_absolute_error": 0.0,
+    "tolerance": 2e-05
+  },
+  "metadata_53_encoding": {
+    "maximum_absolute_error": 1.1920928955078125e-07,
+    "tolerance": 2e-06
+  },
+  "metadata_53": {
+    "maximum_absolute_error": 4.6193599700927734e-07,
+    "tolerance": 2e-05
+  },
+  "mac_acoustic_prediction_seconds": [
+    0.04971570894122124,
+    0.006846750155091286,
+    0.007011290639638901,
+    0.00800700020045042,
+    0.0066267093643546104,
+    0.007075125351548195,
+    0.00717554148286581,
+    0.006965165957808495,
+    0.006528290919959545,
+    0.006719999946653843,
+    0.007259291596710682,
+    0.0064858328551054,
+    0.006843792274594307,
+    0.007035667076706886
+  ],
+  "label_order_matches_savedmodel_export": true,
+  "metadata_eligible_masks_equal_cases": 54,
+  "acoustic_cases": 14,
+  "platform": "macOS; not a watch latency, memory, or battery measurement"
+}

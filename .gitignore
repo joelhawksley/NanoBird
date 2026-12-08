@@ -1,0 +1,13 @@
+.DS_Store
+.venv/
+.build/
+build/
+build-device/
+DerivedData/
+*.xcuserstate
+xcuserdata/
+Resources/Models/
+conversion-output/
+__pycache__/
+conversion.log
+build-*.log
