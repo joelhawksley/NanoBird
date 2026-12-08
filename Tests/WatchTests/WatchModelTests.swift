@@ -8,10 +8,19 @@ final class WatchModelTests: XCTestCase {
     @MainActor
     func testBackgroundPolicyAndAudioMode() {
         XCTAssertEqual(Bundle.main.object(forInfoDictionaryKey: "UIBackgroundModes") as? [String], ["audio", "location"])
-        XCTAssertEqual(AppModel.Phase.recording.rawValue, "Listening")
         for phase in AppModel.Phase.allCases {
-            XCTAssertEqual(phase.cancelsOnBackground, [.permission, .locating, .filtering].contains(phase))
+            XCTAssertEqual(phase.isStarting, [.permission, .locating, .filtering].contains(phase))
         }
+    }
+
+    @MainActor
+    func testOnlyHealthyRecordingCategoryChangesAreIgnored() {
+        XCTAssertTrue(AudioCapture.isExpectedCategoryChange(.categoryChange, category: .record, engineIsRunning: true))
+        XCTAssertFalse(AudioCapture.isExpectedCategoryChange(.categoryChange, category: .playback, engineIsRunning: true))
+        XCTAssertFalse(AudioCapture.isExpectedCategoryChange(.categoryChange, category: .record, engineIsRunning: false))
+        XCTAssertFalse(AudioCapture.isExpectedCategoryChange(.oldDeviceUnavailable, category: .record, engineIsRunning: true))
+        XCTAssertFalse(AudioCapture.isExpectedCategoryChange(.noSuitableRouteForCategory, category: .record, engineIsRunning: true))
+        XCTAssertFalse(AudioCapture.isExpectedCategoryChange(nil, category: .record, engineIsRunning: true))
     }
 
     @MainActor

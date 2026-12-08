@@ -6,15 +6,10 @@ import SwiftUI
 final class AppModel: ObservableObject {
     static let shared = AppModel()
 
-    enum Phase: String, CaseIterable {
-        case ready = "Ready"
-        case permission = "Checking permissions"
-        case locating = "Finding your location"
-        case filtering = "Checking local species"
-        case recording = "Listening"
-        case stopping = "Stopping"
+    enum Phase: CaseIterable {
+        case ready, permission, locating, filtering, recording, stopping
 
-        var cancelsOnBackground: Bool {
+        var isStarting: Bool {
             switch self {
             case .permission, .locating, .filtering: return true
             case .ready, .recording, .stopping: return false
@@ -70,7 +65,7 @@ final class AppModel: ObservableObject {
     }
 
     func sceneDidEnterBackground() {
-        if phase.cancelsOnBackground { cancel() }
+        if phase.isStarting { cancel() }
     }
 
     func waitForForeground() async throws {
@@ -152,8 +147,8 @@ final class AppModel: ObservableObject {
                 guard isSceneActive else {
                     throw BirdError.capture("Open the app to start listening, then retry.")
                 }
-                phase = .recording
                 let windows = try audio.start(fix: currentFix) { [weak self] error in self?.failSession(error) }
+                phase = .recording
                 isListening = true
                 locationMonitor = Task { [weak self] in
                     do {
@@ -207,7 +202,10 @@ final class AppModel: ObservableObject {
         return fix
     }
 
-    private func publish(_ identification: Identification) {
+    private func publish(_ window: Identification) {
+        let identification = result?.mergingWindow(window) ?? window
+        if let result, result.id == identification.id,
+           result.detections == identification.detections, persistenceError == nil { return }
         result = identification
         guard canSaveHistory else { return }
         var updated = history.filter { $0.id != identification.id }

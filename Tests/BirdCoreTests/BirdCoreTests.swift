@@ -78,6 +78,31 @@ final class BirdCoreTests: XCTestCase {
         XCTAssertEqual(ranked.map(\.index), [2, 3, 4, 5, 6])
     }
 
+    func testSessionKeepsMatchesAcrossQuietWindowsAndStartsFreshForNewSession() {
+        let start = date("2024-01-01T00:00:00Z")
+        let match = Detection(index: 1, scientificName: "Species", commonName: "Bird", score: 0.8)
+        let session = Identification(date: start, week: 1, detections: [match])
+        let quiet = Identification(id: session.id, date: start.addingTimeInterval(3), week: 1, detections: [])
+        let retained = session.mergingWindow(quiet)
+        XCTAssertEqual(retained.detections, [match])
+        XCTAssertEqual(retained.date, start)
+        XCTAssertTrue(retained.mergingWindow(Identification(date: quiet.date, week: 1, detections: [])).detections.isEmpty)
+    }
+
+    func testSessionKeepsDistinctSpeciesAndTheirHighestScores() {
+        func detection(_ index: Int, _ score: Float) -> Detection {
+            Detection(index: index, scientificName: "Species \(index)", commonName: "Bird \(index)", score: score)
+        }
+        let start = date("2024-01-01T00:00:00Z")
+        let session = Identification(date: start, week: 1, detections: (1...5).map { detection($0, 0.8) })
+        let window = Identification(id: session.id, date: start.addingTimeInterval(3), week: 1,
+                                    detections: [detection(7, 0.9), detection(6, 0.8), detection(1, 0.5), detection(2, 0.9)])
+        let combined = session.mergingWindow(window)
+        XCTAssertEqual(combined.id, session.id)
+        XCTAssertEqual(combined.detections.map(\.index), [2, 7, 1, 3, 4, 5, 6])
+        XCTAssertEqual(combined.detections.map(\.score), [0.9, 0.9, 0.8, 0.8, 0.8, 0.8, 0.8])
+    }
+
     func testMetadataEncodingAndYearlongMask() {
         let encoded = SpectralFrontend.metadata(latitude: 0, longitude: 0, week: 1)
         XCTAssertEqual(encoded.count, 144)

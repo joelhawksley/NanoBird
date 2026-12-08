@@ -44,12 +44,12 @@ Apple references:
 
 ## Continuous listening and landing screen
 
-The landing view is not a ScrollView. It displays the bird icon and Listen
-button, with no app-name title, Ready text or foreground-only disclaimer.
-`ViewThatFits` drops the decorative icon if vertical space is constrained
-(including large accessibility text). Errors/results remain scrollable.
-Recording status is **Listening**, without a duration in the UI.
-Stop is pinned above live results, outside their ScrollView.
+The landing view is not a ScrollView. It displays a large, round Listen button
+without a logo, title, idle status or disclaimer. The bird logo is the app icon.
+During startup, a spinner replaces the button label without changing the
+screen layout. Errors and results remain scrollable.
+There is no recording status label. Stop is pinned above live results, outside
+their ScrollView. The detection list omits the header, model scores and disclaimer.
 
 The user-started session has no fixed duration and runs until Stop or an
 interruption/error/system termination. `AVAudioEngine` input is converted to
@@ -86,11 +86,11 @@ immediately releases microphone/location and suppresses its result.
 No audio file or duration-proportional storage is created. Three retained
 144,000-Float raw windows total about 1.7 MB, with at most one transient replacement
 window, fixed resampler buffers and the model frontend/network's separate working
-memory in addition. History stores one rolling latest
-window result per session and at most 100 session entries; no raw audio or
+memory in addition. History stores accumulated detections per session, keeping
+the highest score per species, and at most 100 session entries; no raw audio or
 coordinates are saved. Only already-persisted results survive termination.
 
-Eight Watch-hosted tests passed: generated modes/per-phase policy, activation/
+Nine Watch-hosted tests passed: generated modes/per-phase policy, activation/
 cancellation waits, Siri readiness, streaming newest-window backpressure,
 44.1 kHz stereo-to-48 kHz mono conversion, stale-location stop/no restart, and
 actual one- and two-window model inference with moved-filter/partial-window
@@ -131,12 +131,15 @@ Apple's original session URL now redirects to the WWDC index.
   That is not signed deployment, physical recording, GPS validation or a memory
   feasibility result.
 
-The continuous-listening update passed all 18 Mac tests with real-model
-integration enabled and all eight Watch-hosted tests. These counts include the
+The continuous-listening update passed all 20 Mac tests with real-model
+integration enabled and all nine Watch-hosted tests. These counts include the
 new streaming tests, not just the original timed-capture implementation.
 
-The machine lists a paired physical Watch, but a connection could not be
-established. No signing team was selected and no app was installed on that Watch.
+A signed Release build on an Apple Watch Ultra 3 running watchOS 27.2 produced
+**No confident match** after microphone and location authorization. This confirms
+that an audio window was captured and processed, not that a bird was correctly
+identified. Long sessions, background behavior, peak memory, battery and thermal
+limits remain unvalidated.
 
 ## Model semantics and numerical evidence
 

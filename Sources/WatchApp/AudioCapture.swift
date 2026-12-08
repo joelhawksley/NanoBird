@@ -47,9 +47,16 @@ final class AudioCapture {
             tapInstalled = true
             for notification in [AVAudioSession.interruptionNotification, AVAudioSession.routeChangeNotification,
                                  AVAudioSession.mediaServicesWereResetNotification, .AVAudioEngineConfigurationChange] {
-                observers.append(NotificationCenter.default.addObserver(forName: notification, object: nil, queue: .main) { [weak self] _ in
+                observers.append(NotificationCenter.default.addObserver(forName: notification, object: nil, queue: .main) { [weak self] event in
+                    let routeReason = (event.userInfo?[AVAudioSessionRouteChangeReasonKey] as? NSNumber)
+                        .flatMap { AVAudioSession.RouteChangeReason(rawValue: $0.uintValue) }
                     Task { @MainActor in
-                        guard let self, self.identity == token, self.engine != nil else { return }
+                        guard let self, self.identity == token, let engine = self.engine else { return }
+                        // Setting the recording category can deliver a delayed route-change notification.
+                        if notification == AVAudioSession.routeChangeNotification,
+                           Self.isExpectedCategoryChange(routeReason, category: session.category, engineIsRunning: engine.isRunning) {
+                            return
+                        }
                         onFailure(BirdError.capture("Listening was interrupted or the audio route changed. Open the app and retry."))
                     }
                 })
@@ -61,6 +68,11 @@ final class AudioCapture {
             try stop()
             throw error
         }
+    }
+
+    static func isExpectedCategoryChange(_ reason: AVAudioSession.RouteChangeReason?,
+                                         category: AVAudioSession.Category, engineIsRunning: Bool) -> Bool {
+        reason == .categoryChange && category == .record && engineIsRunning
     }
 
     func updateLocation(_ fix: LocationFix) {

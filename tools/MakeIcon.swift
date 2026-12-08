@@ -1,13 +1,13 @@
 import AppKit
 
 let size = NSSize(width: 1024, height: 1024)
-let representation = NSBitmapImageRep(
-    bitmapDataPlanes: nil, pixelsWide: 1024, pixelsHigh: 1024,
-    bitsPerSample: 8, samplesPerPixel: 3, hasAlpha: false,
-    isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0
+let context = CGContext(
+    data: nil, width: 1024, height: 1024, bitsPerComponent: 8, bytesPerRow: 0,
+    space: CGColorSpace(name: CGColorSpace.sRGB)!,
+    bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue
 )!
 NSGraphicsContext.saveGraphicsState()
-NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: representation)
+NSGraphicsContext.current = NSGraphicsContext(cgContext: context, flipped: false)
 NSColor(calibratedRed: 0.02, green: 0.07, blue: 0.05, alpha: 1).setFill()
 NSBezierPath(rect: NSRect(origin: .zero, size: size)).fill()
 NSColor(calibratedRed: 0.19, green: 0.83, blue: 0.37, alpha: 1).setFill()
@@ -25,4 +25,5 @@ bird.fill()
 NSColor.black.setFill()
 NSBezierPath(ovalIn: NSRect(x: 745, y: 680, width: 22, height: 22)).fill()
 NSGraphicsContext.restoreGraphicsState()
+let representation = NSBitmapImageRep(cgImage: context.makeImage()!)
 try representation.representation(using: .png, properties: [:])!.write(to: URL(fileURLWithPath: CommandLine.arguments[1]))

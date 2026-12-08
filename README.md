@@ -5,10 +5,11 @@ v2.4 sound identification. There is no iPhone app target, WatchConnectivity,
 server, account, analytics, or runtime model download.
 
 **Status:** implemented with real converted models, Mac reference parity,
-watchOS simulator inference, and unsigned physical-Watch builds. Physical-Watch
-microphone/GPS behavior, latency, peak memory, battery cost and signed deployment
-still need device validation. This is not a claim that the models meet a Watch's
-resource limits. See [validation and limitations](docs/VALIDATION.md).
+watchOS simulator inference, and a foreground listening session on a physical
+Watch. Bird identification accuracy, long sessions, background behavior, peak
+memory and battery cost still need device validation. This is not a claim that
+the models meet a Watch's resource limits. See
+[validation and limitations](docs/VALIDATION.md).
 
 ## Build
 
@@ -99,7 +100,7 @@ testing; production identification always requires an authorized live fix.
 Try **“Siri, NameThatBird”**. The app publishes an App Shortcut using its
 application-name token, plus **“Siri, identify a bird with NameThatBird”** and
 **“Siri, start listening with NameThatBird”**. The **Identify a bird** action is
-also discoverable by Shortcuts; help is under **History > About & privacy**.
+also discoverable by Shortcuts.
 No iPhone companion or separate intent extension is needed.
 
 The intent opens the Watch app and queues one request until its scene is active
@@ -131,12 +132,13 @@ resamples microphone input to mono Float32 at 48 kHz and assembles independent
 Stop, not padded. The same exact validated frontend and real FP32 network are
 used for every window.
 
-The landing screen has no app-name heading, idle status or scrolling content;
-it shows the bird icon and Listen button. Errors and results remain scrollable
-so permission guidance and all detections are accessible. During recording the
-status is simply **Listening**. Stop remains above the scrollable live results
-so it cannot scroll out of reach. The system display name and Siri metadata
-remain **NameThatBird**.
+The landing screen shows one large, round **Listen** button. After a tap, a
+spinner replaces its label until recording starts. The bird logo appears on
+the app icon, not on the landing screen. Errors and results remain scrollable
+so permission guidance and all detections are accessible. During recording,
+**Stop** remains above the detections without a status label. The live and saved
+detection lists show bird names without model scores. The system display name
+and Siri metadata remain **NameThatBird**.
 
 A usable fix must have finite valid coordinates, nonnegative horizontal accuracy
 at most **1,000 m**, and a timestamp no older than **120 seconds** (up to five
@@ -162,14 +164,16 @@ Dates use Gregorian local-calendar day-of-year mapped into 48 equal seasonal
 bins, leap-year aware, following the pinned birdnetlib convention documented in
 [validation](docs/VALIDATION.md); ISO weeks 1–52/53 are not fed to this model.
 
-Live results show the latest processed window's top five eligible bird labels
-with score `>= 0.25`. The ten non-bird classes are excluded. Empty results show
-**No confident match**. Scores are explicitly not calibrated probabilities,
-and identifications can be wrong.
+Each processed window contributes up to five eligible bird labels with score
+`>= 0.25`. The ten non-bird classes are excluded. Results accumulate for the
+current listening session, with one entry per species at its highest score.
+Quiet windows do not remove earlier matches. The live results area stays empty
+until a bird is found, with Stop pinned above the results. Scores are not
+calibrated probabilities, and identifications can be wrong.
 
-History keeps one rolling entry per session, updated with its latest successfully
-processed foreground window, capped at 100 sessions including no-match sessions.
-Entries contain date, seasonal week, model version, names and scores, **not raw
+History keeps one entry per session with the same accumulated results, capped at
+100 sessions. No-match sessions show only their date and time. Entries contain
+the first processed window's date and seasonal week, model version, names and scores, **not raw
 audio or coordinates**. Each update uses atomic, protected writes and is excluded
 from backup. Corrupt history is surfaced and not silently overwritten. Killing
 the app preserves only results already saved; incomplete audio is lost. No
@@ -178,9 +182,11 @@ recording files are created. A legacy timed-capture file is deleted at launch.
 The audio background mode allows foreground-started input capture to continue
 after wrist-down or leaving the app. Setup cancels if the app backgrounds before
 listening starts. Recording never starts or restarts automatically in background.
-Calls/Siri, route changes, audio-engine configuration changes, media-services
-reset, missing location and Stop end the session, release audio/location services
-and discard queued/partial audio. No session resumes itself after termination.
+Calls/Siri, hardware route changes, audio-engine configuration changes,
+media-services reset, missing location and Stop end the session, release
+audio/location services and discard queued/partial audio. A recording-category
+change notification is ignored while the audio engine is running. No session
+resumes itself after termination.
 
 The audio callback converts buffers directly, without a Task per buffer. It
 retains less than one partial model window; a `bufferingNewest(1)` stream keeps
@@ -212,7 +218,7 @@ simulator tests do not establish those hardware behaviors.
 
 Application source is MIT licensed. BirdNET models, labels and model adaptations
 are **CC BY-NC-SA 4.0**, for noncommercial use only. Attribution, modification
-notices and the full model license are bundled and readable under **History >
-About & privacy**. Read [MODEL-NOTICE.md](MODEL-NOTICE.md) before sharing builds or
+notices and the full model license are bundled with the app. Read
+[MODEL-NOTICE.md](MODEL-NOTICE.md) before sharing builds or
 converted models, including ShareAlike and distribution-channel/DRM obligations.
 This project is not affiliated with or endorsed by BirdNET.

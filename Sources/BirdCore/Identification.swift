@@ -134,4 +134,18 @@ public struct Identification: Codable, Identifiable, Sendable {
         self.detections = detections
         modelVersion = BirdPolicy.modelVersion
     }
+
+    func mergingWindow(_ window: Identification) -> Identification {
+        guard id == window.id else { return window }
+        guard !window.detections.isEmpty else { return self }
+        var bestBySpecies = Dictionary(uniqueKeysWithValues: detections.map { ($0.index, $0) })
+        for detection in window.detections {
+            if let previous = bestBySpecies[detection.index], previous.score >= detection.score { continue }
+            bestBySpecies[detection.index] = detection
+        }
+        let combined = bestBySpecies.values.sorted {
+            $0.score == $1.score ? $0.index < $1.index : $0.score > $1.score
+        }
+        return Identification(id: id, date: date, week: week, detections: combined)
+    }
 }
