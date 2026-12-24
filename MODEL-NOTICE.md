@@ -29,7 +29,7 @@ The acoustic network and metadata dense network retain their learned weights
 and their single output sigmoid; no retraining or label reordering was done.
 The unusual real-component STFT cast is preserved, not replaced by magnitude.
 Conversion code and provenance/checksums are supplied with this repository:
-https://github.com/joelhawksley/birdnet-apple-watch
+https://github.com/joelhawksley/NanoBird
 
 ## Distribution obligations
 

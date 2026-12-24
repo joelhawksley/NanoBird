@@ -1,10 +1,10 @@
 # Validation and remaining device work
 
-## NameThatBird and Siri update
+## NanoBird and Siri
 
-The system display name and Siri metadata remain **NameThatBird**; the app UI
-has no app-name branding. Repository, bundle identifiers, targets, schemes and
-technical BirdNET attribution are unchanged.
+The system display name is **NanoBird** and Siri phrases use the application
+name. The app UI has no app-name branding. Bundle identifiers, targets, schemes
+and technical BirdNET attribution are unchanged.
 
 The app's `IdentifyBirdIntent` is included in the Watch app, not an extension.
 It uses foreground `supportedModes` on watchOS 26+ and `openAppWhenRun = true`
@@ -28,7 +28,7 @@ calls the actual `perform()` and checks that no permission/recording phase start
 before the view is ready. This is not a real Siri speech/indexing test.
 
 **Exact utterance limitation:** a valid app-name-only phrase does not reserve
-“Siri, NameThatBird” or guarantee its interpretation. Removing spaces does not
+“Siri, NanoBird” or guarantee its interpretation. Removing spaces does not
 guarantee recognition. Siri might simply open the
 app rather than execute its action; use the longer published invocation if
 needed. Voice recognition, shortcut indexing/discoverability and foreground

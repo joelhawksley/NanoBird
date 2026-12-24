@@ -1,4 +1,4 @@
-# NameThatBird
+# NanoBird
 
 A standalone SwiftUI **watchOS 10+** app for user-initiated, on-device BirdNET
 v2.4 sound identification. There is no iPhone app target, WatchConnectivity,
@@ -97,9 +97,9 @@ testing; production identification always requires an authorized live fix.
 
 ### Siri
 
-Try **“Siri, NameThatBird”**. The app publishes an App Shortcut using its
-application-name token, plus **“Siri, identify a bird with NameThatBird”** and
-**“Siri, start listening with NameThatBird”**. The **Identify a bird** action is
+Try **“Siri, NanoBird”**. The app publishes an App Shortcut using its
+application-name token, plus **“Siri, identify a bird with NanoBird”** and
+**“Siri, start listening with NanoBird”**. The **Identify a bird** action is
 also discoverable by Shortcuts.
 No iPhone companion or separate intent extension is needed.
 
@@ -137,8 +137,7 @@ spinner replaces its label until recording starts. The bird logo appears on
 the app icon, not on the landing screen. Errors and results remain scrollable
 so permission guidance and all detections are accessible. During recording,
 **Stop** remains above the detections without a status label. The live and saved
-detection lists show bird names without model scores. The system display name
-and Siri metadata remain **NameThatBird**.
+detection lists show bird names without model scores.
 
 A usable fix must have finite valid coordinates, nonnegative horizontal accuracy
 at most **1,000 m**, and a timestamp no older than **120 seconds** (up to five
