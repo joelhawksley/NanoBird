@@ -20,7 +20,9 @@ development tooling, not part of the installed app.
 1. Keep your original exports outside the repository. The converter reads
    `audio-model.h5`, `meta-model.h5`, `MelSpecLayerSimple.py`, and `labels/en_us.txt`
    from the Keras export, plus both original SavedModels and their English labels
-   from the protobuf export. Both label files must match, in order.
+   from the protobuf export. Download both exports from the
+   [BirdNET v2.4 release](https://zenodo.org/records/15050749). Both label files
+   must match, in order.
 2. Create the isolated conversion environment:
 
    ```sh
@@ -70,6 +72,12 @@ pretends to build a working identifier without them. Converted model packages
 are approximately 49 MiB acoustic + 28 MiB metadata.
 
 ### Command-line checks
+
+For local CI, install [gh-signoff](https://github.com/basecamp/gh-signoff),
+prepare the models with `--reference-wav` as above, and install a watchOS
+simulator runtime in Xcode. Push your commit, then run
+`bin/ci YOUR_WATCH_SIMULATOR_UDID`. This posts signoff only after the Mac tests
+(including real-model integration) and Watch simulator tests pass.
 
 ```sh
 # Core policy/history tests; real-model Mac test is skipped by default.

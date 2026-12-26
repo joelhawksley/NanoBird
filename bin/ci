@@ -1,0 +1,37 @@
+#!/bin/bash
+set -euo pipefail
+
+cd "$(dirname "$0")/.."
+
+if [[ ! -f Resources/Models/manifest.json ||
+      ! -f conversion-output/reference_0.pcm || ! -f conversion-output/reference_0.scores ||
+      ! -f conversion-output/reference_1.pcm || ! -f conversion-output/reference_1.scores ]]; then
+  echo 'Missing BirdNET models or reference fixtures. Follow the README Build steps, including conversion with --reference-wav.' >&2
+  exit 1
+fi
+
+if [[ $# != 1 ]]; then
+  echo 'Usage: bin/ci WATCH_SIMULATOR_UDID (see xcrun simctl list devices available)' >&2
+  exit 1
+fi
+
+commit=$(git rev-parse HEAD)
+changes=$(git status --porcelain)
+if [[ -n "$changes" ]]; then
+  echo 'Commit or stash local changes before running bin/ci.' >&2
+  exit 1
+fi
+
+BIRDNET_INTEGRATION=1 xcrun swift test
+xcodebuild test -project BirdNETWatch.xcodeproj -scheme BirdNETWatch \
+  -destination "platform=watchOS Simulator,id=$1" \
+  -derivedDataPath build CODE_SIGNING_ALLOWED=NO
+
+current_commit=$(git rev-parse HEAD)
+changes=$(git status --porcelain)
+if [[ "$commit" != "$current_commit" || -n "$changes" ]]; then
+  echo 'Checkout changed during tests; not signing off.' >&2
+  exit 1
+fi
+
+gh signoff --commit "$commit"
