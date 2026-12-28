@@ -141,8 +141,9 @@ Stop, not padded. The same exact validated frontend and real FP32 network are
 used for every window.
 
 The landing screen shows one large, round **Listen** button. After a tap, a
-spinner replaces its label until recording starts. The bird logo appears on
-the app icon, not on the landing screen. Errors and results remain scrollable
+spinner replaces its label until recording starts. The app icon shows a white
+bird on a green gradient that darkens toward the bottom; the logo does not
+appear on the landing screen. Errors and results remain scrollable
 so permission guidance and all detections are accessible. During recording,
 **Stop** remains above the detections without a status label. The live and saved
 detection lists show bird names without model scores.
