@@ -1,0 +1,58 @@
+#!/bin/bash
+set -euo pipefail
+
+cd "$(dirname "$0")/.."
+
+device=$(xcrun simctl list devices available -j | /usr/bin/ruby -rjson -e '
+  candidates = JSON.parse(STDIN.read).fetch("devices").flat_map do |runtime, devices|
+    next [] unless runtime.start_with?("com.apple.CoreSimulator.SimRuntime.watchOS-")
+
+    version = runtime.split("watchOS-").last.split("-").map(&:to_i)
+    devices.map do |device|
+      model = device["deviceTypeIdentifier"]&.match(/Apple-Watch-Ultra(?:-(\d+))?-49mm\z/)
+      next unless model
+
+      generation = (model[1] || "1").to_i
+      preferred = device["name"] == "Apple Watch Ultra 4 (49mm)" ? 1 : 0
+      [[preferred, generation, version], device]
+    end.compact
+  end
+  selected = candidates.max_by(&:first)
+  abort "No available Apple Watch Ultra (49mm) simulator. Install a watchOS runtime and create one in Xcode." unless selected
+
+  device = selected.last
+  puts device.fetch("udid"), device.fetch("state")
+')
+udid=${device%%$'\n'*}
+state=${device#*$'\n'}
+echo "Capturing on Watch simulator $udid"
+if [[ "$state" == Shutdown ]]; then
+  xcrun simctl boot "$udid"
+fi
+xcrun simctl bootstatus "$udid"
+
+derived_data="$PWD/build/screenshot"
+xcodebuild -quiet -project BirdNETWatch.xcodeproj -scheme BirdNETWatch \
+  -configuration Debug -destination "platform=watchOS Simulator,id=$udid" \
+  -derivedDataPath "$derived_data" CODE_SIGNING_ALLOWED=NO build
+
+app="$derived_data/Build/Products/Debug-watchsimulator/BirdNETWatch.app"
+bundle_id=$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$app/Info.plist")
+xcrun simctl status_bar "$udid" override --time '9:41' ||
+  echo 'Could not set the simulator clock to 9:41; continuing with the displayed time.' >&2
+xcrun simctl install "$udid" "$app"
+xcrun simctl launch --terminate-running-process "$udid" "$bundle_id" -NanoScreenshotMode
+sleep 3
+
+capture_dir=$(mktemp -d)
+capture="$capture_dir/screenshot.png"
+trap 'rm -f "$capture"; rmdir "$capture_dir"' EXIT
+xcrun simctl io "$udid" screenshot "$capture"
+dimensions=$(sips -g pixelWidth -g pixelHeight "$capture" |
+  awk '/pixelWidth:/ { width = $2 } /pixelHeight:/ { height = $2 } END { print width "x" height }')
+if [[ "$dimensions" != 422x514 ]]; then
+  echo "Expected a native 422x514 screenshot, got $dimensions." >&2
+  exit 1
+fi
+mv "$capture" docs/screenshot.png
+echo "Saved docs/screenshot.png ($dimensions)"

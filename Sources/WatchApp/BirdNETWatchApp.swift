@@ -37,7 +37,7 @@ struct ContentView: View {
                                             .accessibilityLabel("Identification blocked. \(message)")
                                     }
                                     if let result = model.result {
-                                        ResultsView(result: result)
+                                        ResultsView(result: result, showsConfidence: model.isScreenshotMode)
                                     }
                                     if let message = model.persistenceError {
                                         Text(message).font(.footnote).foregroundStyle(.orange)
@@ -156,12 +156,23 @@ struct ContentView: View {
 
 struct ResultsView: View {
     let result: Identification
+    var showsConfidence = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             ForEach(result.detections) { detection in
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(detection.commonName).font(.headline)
+                    HStack {
+                        Text(detection.commonName).font(.headline)
+                        if showsConfidence {
+                            let confidence = detection.score.formatted(.percent.precision(.fractionLength(0)))
+                            Spacer(minLength: 4)
+                            Text(confidence)
+                                .font(.caption.weight(.semibold))
+                                .foregroundStyle(.green)
+                                .accessibilityLabel("Confidence: \(confidence)")
+                        }
+                    }
                     Text(detection.scientificName).font(.caption2).italic().foregroundStyle(.secondary)
                 }
                 .accessibilityElement(children: .combine)

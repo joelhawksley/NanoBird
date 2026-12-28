@@ -14,6 +14,24 @@ final class WatchModelTests: XCTestCase {
     }
 
     @MainActor
+    func testScreenshotModeStartsWithUnsavedResultsAndCanListenAgain() {
+        let model = AppModel(isScreenshotMode: true)
+        XCTAssertEqual(model.phase, .recording)
+        XCTAssertTrue(model.isListening)
+        XCTAssertEqual(model.selectedTab, 0)
+        XCTAssertEqual(model.result?.detections.map(\.commonName), ["American Robin", "House Finch"])
+        XCTAssertTrue(model.history.isEmpty)
+
+        model.cancel()
+        XCTAssertEqual(model.phase, .ready)
+        XCTAssertFalse(model.isListening)
+        model.listen()
+        XCTAssertEqual(model.phase, .recording)
+        XCTAssertTrue(model.isListening)
+        XCTAssertTrue(model.history.isEmpty)
+    }
+
+    @MainActor
     func testOnlyHealthyRecordingCategoryChangesAreIgnored() {
         XCTAssertTrue(AudioCapture.isExpectedCategoryChange(.categoryChange, category: .record, engineIsRunning: true))
         XCTAssertFalse(AudioCapture.isExpectedCategoryChange(.categoryChange, category: .playback, engineIsRunning: true))

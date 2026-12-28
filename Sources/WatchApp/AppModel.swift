@@ -24,8 +24,10 @@ final class AppModel: ObservableObject {
     @Published private(set) var persistenceError: String?
     @Published private(set) var isListening = false
     @Published var selectedTab = 0
+    let isScreenshotMode: Bool
     private let location = LocationService()
     private let audio = AudioCapture()
+    private let modelDirectory: URL
     private let engine: BirdNETEngine
     private let historyStore: HistoryStore
     private let logger = Logger(subsystem: "org.birdnet.watch", category: "session")
@@ -91,10 +93,16 @@ final class AppModel: ObservableObject {
         }
     }
 
-    init() {
-        engine = BirdNETEngine(directory: Bundle.main.resourceURL!.appendingPathComponent("Models"))
+    init(isScreenshotMode: Bool = ProcessInfo.processInfo.arguments.contains("-NanoScreenshotMode")) {
+        self.isScreenshotMode = isScreenshotMode
+        modelDirectory = Bundle.main.resourceURL!.appendingPathComponent("Models")
+        engine = BirdNETEngine(directory: modelDirectory)
         let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
         historyStore = HistoryStore(url: support.appendingPathComponent("history.json"))
+        if isScreenshotMode {
+            listen()
+            return
+        }
         do {
             try audio.removeLegacyAudio()
         } catch {
@@ -114,9 +122,33 @@ final class AppModel: ObservableObject {
         guard task == nil else { return }
         siriRequest.cancel()
         selectedTab = 0
-        phase = .permission
         errorMessage = nil
         result = nil
+        if isScreenshotMode {
+            do {
+                let labels = try String(contentsOf: modelDirectory.appendingPathComponent("labels.txt"), encoding: .utf8)
+                    .split(whereSeparator: \.isNewline).map(String.init)
+                var scores = Array(repeating: Float(0), count: labels.count)
+                var eligible = Set<Int>()
+                for (species, score) in [("Turdus migratorius", Float(0.98)), ("Haemorhous mexicanus", Float(0.91))] {
+                    guard let index = labels.firstIndex(where: { $0.hasPrefix("\(species)_") }) else {
+                        throw BirdError.invalidModel("missing screenshot species: \(species)")
+                    }
+                    scores[index] = score
+                    eligible.insert(index)
+                }
+                let detections = try BirdPolicy.rank(windows: [scores], eligible: eligible, labels: labels)
+                let date = Date()
+                result = Identification(date: date, week: BirdPolicy.seasonalWeek(for: date), detections: detections)
+                phase = .recording
+                isListening = true
+            } catch {
+                errorMessage = error.localizedDescription
+                logger.error("Screenshot results could not be loaded: \(error.localizedDescription, privacy: .public)")
+            }
+            return
+        }
+        phase = .permission
         let token = UUID()
         generation = token
         task = Task {
@@ -241,6 +273,11 @@ final class AppModel: ObservableObject {
 
     func cancel() {
         siriRequest.cancel()
+        if isScreenshotMode {
+            isListening = false
+            phase = .ready
+            return
+        }
         task?.cancel()
         if task != nil { phase = .stopping }
         stopServices()

@@ -71,6 +71,10 @@ requires the original model exports and the conversion step above; it never
 pretends to build a working identifier without them. Converted model packages
 are approximately 49 MiB acoustic + 28 MiB metadata.
 
+With the models prepared, run `bin/screenshot` to regenerate the native
+422×514 watch screenshot at `docs/screenshot.png`. It uses a 49 mm Watch Ultra
+simulator and displays fictional detections without accessing the microphone.
+
 ### Command-line checks
 
 For local CI, install [gh-signoff](https://github.com/basecamp/gh-signoff),
